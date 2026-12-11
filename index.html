@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Postal Village to BO &amp; SO Finder — India Post CR-TN</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --red: #b91c1c;
+      --red-dark: #991b1b;
+      --red-soft: #fef2f2;
+      --red-border: #fecaca;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --gold: #f59e0b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+      color: #fff;
+      padding: 1.25rem 1rem 1.5rem;
+      box-shadow: 0 4px 16px rgba(153, 27, 27, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.3);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+    }
+    .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      font-size: 0.8rem;
+      opacity: 0.9;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-white {
+      background: #fff;
+      color: var(--red-dark);
+    }
+    .btn-white:hover { background: #fef2f2; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.25); }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3rem;
+    }
+
+    .search-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      margin-bottom: 1rem;
+    }
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-icon {
+      position: absolute;
+      left: 1rem;
+      color: var(--muted);
+      font-size: 1.1rem;
+      pointer-events: none;
+    }
+    #searchInput {
+      width: 100%;
+      padding: 0.9rem 5.5rem 0.9rem 2.8rem;
+      font-size: 1.05rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    #searchInput:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.1);
+    }
+    .search-kbd {
+      position: absolute;
+      right: 2.7rem;
+      background: #f1f5f9;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.1rem 0.45rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      pointer-events: none;
+    }
+    #clearBtn {
+      position: absolute;
+      right: 0.75rem;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: #e2e8f0;
+      color: #475569;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+    #clearBtn:hover { background: #cbd5e1; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.9rem;
+    }
+    .chip {
+      padding: 0.38rem 0.8rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .chip .cnt {
+      background: rgba(15, 23, 42, 0.08);
+      padding: 0.05rem 0.4rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+    .chip.active {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+    .chip.active .cnt {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .view-toggle {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 8px;
+    }
+    .view-btn {
+      border: none;
+      background: transparent;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .dropzone {
+      display: none;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      background: #fff;
+      margin-bottom: 1rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .dropzone.open { display: block; }
+    .dropzone.dragover {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+    .dropzone p { color: var(--muted); font-size: 0.88rem; margin-top: 0.35rem; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 0.9rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(15,23,42,0.07);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .village-name {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .pin-badge {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .office-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+    .office-box {
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+    }
+    .office-box.bo {
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+    }
+    .office-box.so {
+      background: var(--red-soft);
+      border: 1px solid var(--red-border);
+    }
+    .office-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.15rem;
+    }
+    .office-box.bo .office-label { color: var(--blue); }
+    .office-box.so .office-label { color: var(--red); }
+    .office-val {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px solid #f1f5f9;
+      padding-top: 0.55rem;
+    }
+    .copy-btn {
+      background: #f1f5f9;
+      color: #334155;
+      border: none;
+      border-radius: 6px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #e2e8f0; }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      display: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: #f8fafc;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    tr:hover td { background: #f8fafc; }
+    .bo-text { color: var(--blue); font-weight: 600; }
+    .so-text { color: var(--red); font-weight: 600; }
+
+    mark {
+      background: #fde047;
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    .load-more-wrap {
+      text-align: center;
+      margin-top: 1.25rem;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: #0f172a;
+      color: #fff;
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 600px) {
+      .office-grid { grid-template-columns: 1fr; }
+      .search-kbd { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">📮</div>
+        <div>
+          <h1>Postal Village to BO &amp; SO Finder</h1>
+          <p>O/o The PMG Central Region - Tamil Nadu, Tiruchirappalli</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-white" id="toggleUploadBtn">📂 Upload Updated Excel</button>
+        <button class="btn btn-ghost" id="resetBtn" style="display:none;">↺ Reset Built-in Data</button>
+        <input type="file" id="fileInput" accept=".xlsx,.xls" hidden />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="dropzone" id="dropzone">
+      <strong>Drop your Excel (.xlsx / .xls) file here or click to browse</strong>
+      <p>Automatically parses standard sheets, grouped forward-fill sheets, and comma-separated village lists.</p>
+    </div>
+
+    <section class="search-panel">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search Village Name, BO, SO, or Pincode..."
+          autocomplete="off"
+          autofocus
+        />
+        <span class="search-kbd">/</span>
+        <button id="clearBtn" title="Clear search">✕</button>
+      </div>
+      <div class="chips" id="divisionChips"></div>
+    </section>
+
+    <div class="toolbar">
+      <div id="statusText">Loading villages...</div>
+      <div class="view-toggle">
+        <button class="view-btn active" id="cardViewBtn">Cards</button>
+        <button class="view-btn" id="tableViewBtn">Table</button>
+      </div>
+    </div>
+
+    <div id="cardsContainer" class="cards-grid"></div>
+
+    <div id="tableContainer" class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Village Name</th>
+            <th>Branch Office (BO)</th>
+            <th>Sub Office (SO)</th>
+            <th>Pincode</th>
+            <th>Division</th>
+            <th>HO</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <h3>No matching villages found</h3>
+      <p>Try a shorter spelling, a different division filter, or search by Pincode / SO.</p>
+    </div>
+
+    <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
+      <button class="btn btn-outline" id="loadMoreBtn">Show More Results</button>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Complete embedded dataset from Updation of Village list of BOs_SOs_HOs - SORTING LIST (1).xlsx
+    // Format: [division, bo, so, pincode, ho, "village1|village2|..."]
+    const EMBEDDED_GROUPS = [["Kumbakonam Dn","Andalampettai","Tiruvidaimaruthur SO","612104","","Andalampettai|Mahajanakudi|Muthur"],["Kumbakonam Dn","Govindapuram","Aduthurai SO","612101","","Puthagaram|Vannakudi"],["Kumbakonam Dn","Melaiyur","Aduthurai SO","612101","","Kothukoil|Pananagathangudi|Payhamjanallur|Puliyadi|Vadumangudi|Vaigal"],["Kumbakonam Dn","Tirunilakudi BO","Aduthurai SO","612101","","Andamangalam|Elandurai|Kuthakudi|Kodamangalam|NorthMoolangudi|SouthMoolangudi|Tiruveelakudi|Vittalur"],["Kumbakonam Dn","Avaniapuram BO","Aduthurai SO","612101","","Avaniayapuram|Chinatamani|Kilamaruthuvakudi|Killukudi|Palayamsethi|Uthamasolapuram"],["Kumbakonam Dn","Aralur BO","Kadiramangalam SO","612106","","Alaveli|Aralur LB|Kattuveli|Kilamanakudi LBP|Manakudi|Madapuram|Pattaveli|Serukadambur LBP|Vellur"],["Kumbakonam Dn","Nashivayapuram BO","Kali SO","609811","","Kalyanasholapuram|Sembangudi"],["Kumbakonam Dn","Tirumangalam BO","Kali SO","609811","","Senbakacheri|Kattalacheri|Malligiacheri|Mangudi|Murugamangalam|Thirumangalam"],["Kumbakonam Dn","Idakiyam BO","Komal SO","609804","","Akkarai Kokkur|Chinnakomal|Kadambangudi|Nachinakudi|Neivapattam|Ukkarai"],["Kumbakonam Dn","Gangadarapuram BO","Komal SO","609804","","Attur|Koilpattu|Kondangi|Nemmeli|Sithambur|Ukkadai"],["Kumbakonam Dn","Kozhaiyur BO","Komal SO","609804","","Kanthamangalam|Kozhaiyur|Perattagudi"],["Kumbakonam Dn","Anniyur BO","Konnerirajapuram SO","612201","","Anniyur|Ayanthakkam|Eachamgudi|Maniyangudi|Nayarvattam|Poongudi|Semmangudi"],["Kumbakonam Dn","Mallapuram BO","Konnerirajapuram SO","612201","","Kachukattu|Mallapuram|Tirumalrajapuarm|Vadagarai"],["Kumbakonam Dn","Paravakkarai BO","Konnerirajapuram SO","612201","","Kilavayalur|Paravakkarai"],["Kumbakonam Dn","Vayalur BO","Konnerirajapuram SO","612201","","Vayalur|Kandavarthanpadugai|Musthakudi|Kalaparagaram"],["Kumbakonam Dn","Alangudi BO","Kuttalam SO","609801","","Alangudi|Pudupidagai|Nallathadi|Othaveedu|Alagesapuram"],["Kumbakonam Dn","Palayagudalur BO","Kuttalam SO","609801","","Elangarankudi|Anangur|Kokkur|Mampalli|Mekkirimangalam|Vadanachinarkudi|Mekkirimangalam|Kandiyur"],["Kumbakonam Dn","Tirumananjeri BO","Kuttalam SO","609801","","Moolangudi|Nagamangalam|Tirumananjeri|Ranganathapuram"],["Kumbakonam Dn","Villiyanallur BO","Kuttalam SO","609801","","Arcadu|Kunathalapadi|Mullugudi|Sendiruppu|Villianallur"],["Srirangam Dn","Not Applicable","Ayyampalayam","621202","Srirangam HO","Ayyampalayam|Asaripalayam(Evur)|Kaliyampalayam(Evur)|Peramur|Evur Agraharam"],["Srirangam Dn","Chinnakodunthurai BO","Ayyampalayam","621202","Srirangam HO","Chinnakodunthurai|Periyakodunthurai|Panchampatti"],["Srirangam Dn","Evur","Ayyampalayam","621202","Srirangam HO","Evur Agraharam|Andharapatti|Karuppampatti|Kollukattipalayam|Palaiyur|Semthamangudi"],["Srirangam Dn","Vellur","Ayyampalayam","621202","Srirangam HO","Vellur|Iveli|Mela Vellur|Anaipatti|Mooveli|Salapatti|Sanarapalayam|Thiraniyampatti|Pasukaranpatti"],["Srirangam Dn","Sundakkay","Ayyampalayam","621202","Srirangam HO","Sundakkay(Sevanthilingapuram)|Umayalpuram"],["Srirangam Dn","Thinnakonam","Ayyampalayam","621202","Srirangam HO","Thinnakonam|Nachampatti"],["Srirangam Dn","Veeramanipatti","Ayyampalayam","621202","Srirangam HO","Veeramanipatti|Ayyathur"],["Srirangam Dn","Not Applicable","Balasamudram","621203","Srirangam HO","Balasamudram|Karthigaipatti"],["Srirangam Dn","Arasalur","Balasamudram","621203","Srirangam HO","Arasalur|Sukkampatti|Maniyampatti"],["Srirangam Dn","Thirunarayanapuram","Balasamudram","621203","Srirangam HO","Thirunarayanapuram|Kanagambalsamudram|Karaikadu"],["Srirangam Dn","M.puthur","Balasamudram","621203","Srirangam HO","M.Puthur|Sathiram|Thottiyapatti"],["Srirangam Dn","Not Applicable","Jambunathapuram","621205","Turaiyur HO","Jambunathapuram|Edayapatti|Kothurpatti(North)|Kothurpatti(south)|Pudumangalam"],["Srirangam Dn","Jayankondam","Jambunathapuram","621205","Turaiyur HO","Jayankondam|Kungumapuram|Rasipuram"],["Srirangam Dn","Mangalam","Jambunathapuram","621205","Turaiyur HO","Mangalam|Kasthuripatti"],["Srirangam Dn","Mavelipatti","Jambunathapuram","621205","Turaiyur HO","Mavelipatti"],["Srirangam Dn","Perur","Jambunathapuram","621205","Turaiyur HO","Perur"],["Srirangam Dn","Paithamparai","Jambunathapuram","621205","Turaiyur HO","Paithamparai"],["Srirangam Dn","Thulaiyanatham","Jambunathapuram","621205","Turaiyur HO","Thulaiyanatham|Akilandampatti|Melakothampatti|Mangalampudur"],["Srirangam Dn","Valaiyeduppu","Jambunathapuram","621205","Turaiyur HO","Valaiyeduppu|C.Krishnapuram"],["Srirangam Dn","Not Applicable","Kattuputhur","621207","Srirangam HO","Kattuputhur|Melamanjamedu|Mavelipatti|Ganapathipalayam|Seethapatti|Thavittupalayam"],["Srirangam Dn","Chinnapallipalayam","Kattuputhur","621207","Srirangam HO","Chinnapallipalayam|Alampalayampudur|Ganesapuram"],["Srirangam Dn","Kaduvetti","Kattuputhur","621207","Srirangam HO","Kaduvetti|Anaikkalpatti|Davadanam|Kongampatti|Nanapatti"],["Srirangam Dn","Kidaram","Kattuputhur","621207","Srirangam HO","Kidaram|Kundangalpalayam|Marampatti|Melur|Ramasamy Gounder Pudur|Soorampatti|Edaikurai|Mettu kattur"],["Srirangam Dn","Murungai","Kattuputhur","621207","Srirangam HO","Murungai|Aruvankattur|Kannarapatti|Kesariyur|Maruthampatti|Maruthampatti pudur|Pudupalayam|Palanigoundanur|Vathagoundan pudur|Periyur"],["Srirangam Dn","Murungai Kalathur","Kattuputhur","621207","Srirangam HO","Murungai Kalathur|Pillukadu"],["Srirangam Dn","Nagayanallur","Kattuputhur","621207","Srirangam HO","Nagayanallur|Kallurpatti|Karattupatti|Kavarapatti|Mamarathupatti|Periyanachipatti|Pozhi karai|Karungadu"],["Srirangam Dn","Pidaramangalam","Kattuputhur","621207","Srirangam HO","Pidaramangalam|Kavandanur|Kulathupalayam|Salaipatti|Devarmalai|Karukkamadai|Moongilpatti"],["Srirangam Dn","Silaipillayarpudur","Kattuputhur","621207","Srirangam HO","Silaipillayarpudur"],["Srirangam Dn","Sriramasamudram","Kattuputhur","621207","Srirangam HO","Sriramasamudram|Vengadanatham"],["Srirangam Dn","Unniyur","Kattuputhur","621207","Srirangam HO","Unniyur|Periyapallipalayam|Sullipalayam|Nagappamudalipudur"],["Srirangam Dn","Not Applicable","Kolakkudi","621208","Srirangam HO","Kolakkudi|Karuppannapatti|Kattur|Kolakudipatti|Appanallur"],["Srirangam Dn","Ammangudi","Kolakkudi","621208","Srirangam HO","Ammangudi|Salapatti|Sokkamadai"],["Srirangam Dn","Appanallur","Kolakkudi","621208","Srirangam HO","Appanallur"],["Srirangam Dn","Konappampatti","Kolakkudi","621208","Srirangam HO","Konappampatti|Chinna Konappampatti"],["Srirangam Dn","Neeliampatti","Kolakkudi","621208","Srirangam HO","Neeliampatti|Anjalam|Sekkadinatham|Anjalam Melur"],["Srirangam Dn","Poolancheri","Kolakkudi","621208","Srirangam HO","Poolancheri|Pappapatti"],["Srirangam Dn","Surampatti","Kolakkudi","621208","Srirangam HO","Surampatti|Sellipalayam"],["Srirangam Dn","Sergudi","Kolakkudi","621208","Srirangam HO","Sergudi|Poomalaipuram|Nadar Colony|Vellaiyampatti"],["Srirangam Dn","Not Applicable","Manamedu","621209","Srirangam HO","Manamedu|Melakodiyampalayam"],["Srirangam Dn","Algarai","Manamedu","621209","Srirangam HO","Alagarai|Ariyanampettai|Kallupatti|Mullipadi"],["Srirangam Dn","Tiruvengimalai","Manamedu","621209","Srirangam HO","Thiruvengimalai|Nachiyapudur|Thirumalaiyur|Kattumariyamman kovil (Mullipadi)"],["Srirangam Dn","Srinivasanallur","Manamedu","621209","Srirangam HO","Srinivasanallur|Chithoor|Devadanam|Earikulam|Krishnapuram|Mahendramangalam"],["Srirangam Dn","Not Applicable","Musiri","621211","Srirangam HO","Musiri|Andharapatti|Kunjanaickenpalayam|Sandapalayam|Alamarathupatti"],["Srirangam Dn","M.pudupatti","Musiri","621211","Srirangam HO","M.Pudupatti|Alagapatti|Ayethampatti|Rasipuram|Sivilipatti|Soriyampatti"],["Srirangam Dn","Mettupatti","Musiri","621211","Srirangam HO","Mettupatti|Muthampatti|Attalapatti|Azhinjikuthupallam"],["Srirangam Dn","Aa College","Musiri","621211","Srirangam HO","Vadugapatti (A A College)|Mangaraipettai|Seevampatti|Thottiyapatti|Thoppalampatti"],["Srirangam Dn","Sittilarai","Musiri","621211","Srirangam HO","Sittilarai|Thathampatti"],["Srirangam Dn","Thumbalam","Musiri","621211","Srirangam HO","Thumbalam|Perumalpalayam|Solampatti|Kalaravali"],["Srirangam Dn","Not Applicable","Thandalaiputhur","621217","Turaiyur HO","Thandalaiputhur|Alagaperumalpatti|Ponnangannipatti|Manali Ayyethampatti"],["Srirangam Dn","Neyveli","Thandalaiputhur","621217","Turaiyur HO","Neyveli|Kollapatti|Mettupatti|Pennampatti|Poosaripatti|Vellaparai"],["Srirangam Dn","T.pudupatti","Thandalaiputhur","621217","Turaiyur HO","T.Pudupatti|Nalliyampatti|Venkatachalapuram"],["Srirangam Dn","Thandalai","Thandalaiputhur","621217","Turaiyur HO","Thandalai|Sirucholampatti|Sukkampatti"],["Srirangam Dn","Thiruthalaiyur","Thandalaiputhur","621217","Turaiyur HO","Thiruthalaiyur|Kattukaruppan kottam (Adhanur)"],["Srirangam Dn","Velakkanatham","Thandalaiputhur","621217","Turaiyur HO","Velakkanatham|Kamatchipatti|Kanagasalampatti|Karuthalampatti|Othapatti|Rakkampatti|Chinnavelakkanatham"],["Srirangam Dn","Not Applicable","Thathiengarpet","621214","Turaiyur HO","Thathiengarpet|Pillathurai|sevanthampatti"],["Srirangam Dn","Araichi","Thathiengarpet","621214","Turaiyur HO","Araichi|Sakkampatti|Thandavampatti"],["Srirangam Dn","Devnur","Thathiengarpet","621214","Turaiyur HO","Devanur|Devanur pudur|Manikkapuram"],["Srirangam Dn","Vadamalaipatti","Thathiengarpet","621214","Turaiyur HO","Vadamalaipatti|N.Karuppampatti"],["Srirangam Dn","Jadamangalam","Thathiengarpet","621214","Turaiyur HO","Jadamangalam"],["Srirangam Dn","Jambumadai","Thathiengarpet","621214","Turaiyur HO","Jambumadai|Andipatti"],["Srirangam Dn","Mahadevi","Thathiengarpet","621214","Turaiyur HO","Mahadevi|Nallappanaickenpatti|Mahadevi pudur|Velampatti|Vayalur|Malaiyappanagar colony (Urakkarai)"],["Srirangam Dn","Valasiramani","Thathiengarpet","621214","Turaiyur HO","Valasiramani|Kanjampatti"],["Srirangam Dn","Urakkarai","Thathiengarpet","621214","Turaiyur HO","Urakkarai|Kalingapatti|Peruganur"],["Srirangam Dn","Not Applicable","Thottiam","621215","Srirangam HO","Thottiam|Kosavampatti"],["Srirangam Dn","Arangoor","Thottiam","621215","Srirangam HO","Arangoor|Ainapatti|Kilinjanatham|Kavutharasanallur"],["Srirangam Dn","Kamalapuram","Thottiam","621215","Srirangam HO","Kamalapuram|Kamalapuram pudur|Thiruvengatapuram|Vengayapatti"],["Srirangam Dn","Minnathampatti","Thottiam","621215","Srirangam HO","Minnathampatti|Govindapuram|Kallipatti|Otharasu|Puliyampatti|Sanjeevipuram"],["Srirangam Dn","Odayalampudur","Thottiam","621215","Srirangam HO","Odayalampudur|Kundumanipatti|Poosaripannaiyur|Bharathipuram"],["Srirangam Dn","Sevandipatti","Thottiam","621215","Srirangam HO","Sevandipatti|Krishnapuram|Malaipatti|Modathalaipatti|Panamarathupatti|Sinthampatti"],["Srirangam Dn","Servaikaranpatti","Thottiam","621215","Srirangam HO","Servaikaranpatti|Kozhisangampatti|Thimmanayakkanpudur"],["Srirangam Dn","Thalamalaipatti","Thottiam","621215","Srirangam HO","Thalamalaipatti|Meikkalnaickenpatti|A.Valavandhi"],["Srirangam Dn","Tolurpatti","Thottiam","621215","Srirangam HO","Tolurpatti"],["Srirangam Dn","Varadharajapuram","Thottiam","621215","Srirangam HO","Varadharajapuram|Renganathapuram|Thailampalayam"],["Srirangam Dn","Yelurpatti","Thottiam","621215","Srirangam HO","Yelurpatti|Aliyapuram|Mahalipatti|Marachipatti|Mudalipatti|Nochipallam|Uppathupallam"],["Srirangam Dn","Not Applicable","Erakudi","621001","Turaiyur HO","Erakudi|Mariammankoil|Vadakipatti"],["Srirangam Dn","E.baderpettai","Erakudi","621001","Turaiyur HO","E.Baderpettai|Goundampalayam|Keelapatti|Venkatambal samudiram"],["Srirangam Dn","Kottaiyur","Erakudi","621001","Turaiyur HO","Kottaiyur|Meiyampatti|K.Karuppampatti"],["Srirangam Dn","Nagamanaickenpatti","Erakudi","621001","Turaiyur HO","Nagamanaickenpatti|Kaveripatti"],["Srirangam Dn","Reddiyapatti","Erakudi","621001","Turaiyur HO","Reddiyapatti"],["Srirangam Dn","Sangampatti","Erakudi","621001","Turaiyur HO","Sangampatti|Kamatchipuram|Karattur"],["Srirangam Dn","Senappanallur","Erakudi","621001","Turaiyur HO","Sirunavalur|Kattapalli"],["Srirangam Dn","Visalakshiammalsamudram","Erakudi","621001","Turaiyur HO","Visalakshiammalsamudram|Kankanipatti"],["Srirangam Dn","Not Applicable","Kottapalayam","621003","Turaiyur HO","Kottapalayam|Valaiyapatti"],["Srirangam Dn","Alathudayanpatti","Kottapalayam","621003","Turaiyur HO","Alathudayanpatti|Chinna Kallankuthu|Periya kallankuthu"],["Srirangam Dn","B.mettur","Kottapalayam","621003","Turaiyur HO","B.Mettur|Sitharkadu|Karuppampatti|Kallankuthu kombai|Nallamathi kombai"],["Srirangam Dn","Balakrishnampatti","Kottapalayam","621003","Turaiyur HO","Maradi|Pudalathi"],["Srirangam Dn","Maradi","Kottapalayam","621003","Turaiyur HO","Maradi|Pudalathi"],["Srirangam Dn","Nettavelampatti","Kottapalayam","621003","Turaiyur HO","Nettavelampatti|Rudratcha Kombai"],["Srirangam Dn","Viswambalsamudram","Kottapalayam","621003","Turaiyur HO","Viswambalsamudram|Viswambalsamudram north"],["Srirangam Dn","Pachaperumalpatti","Kottapalayam","621003","Turaiyur HO","Pachaperumalpatti|Vyraperumalpatti|AArappalipatti|Thanga nagar|Puliyancholai|keeripatti|Sengalipatti"],["Srirangam Dn","Not Applicable","Sikkathambur","621008","Turaiyur HO","Sikkathambur|Sikkathamburpalayam|Servaikaranpatti|Sirunathan"],["Srirangam Dn","Oddampatti","Sikkathambur","621008","Turaiyur HO","Oddampatti|O.Pudur"],["Srirangam Dn","Kalingamudayanpatti","Sikkathambur","621008","Turaiyur HO","Kalingamudayanpatti"],["Srirangam Dn","Venkatesapuram","Sikkathambur","621008","Turaiyur HO","Venkatesapuram"],["Srirangam Dn","T.narasingapuram","Sikkathambur","621008","Turaiyur HO","T.Narasingapuram|Kanappadi"],["Srirangam Dn","Govindapuram","Sikkathambur","621008","Turaiyur HO","Govindapuram|Krishnapuram"],["Srirangam Dn","Murukkur","Sikkathambur","621008","Turaiyur HO","Murukkur|Konapadhai"],["Srirangam Dn","Perumalpalayam","Sikkathambur","621008","Turaiyur HO","Perumalpalayam"],["Srirangam Dn","Okkarai","Sikkathambur","621008","Turaiyur HO","Okkarai|O.Krishnapuram|R.Pudupatti"],["Srirangam Dn","Not Applicable","Uppiliapuram","621010","Turaiyur HO","Uppiliapuram|Panchayat Union Office"],["Srirangam Dn","Nachilipatti","Uppiliapuram","621010","Turaiyur HO","Nachilipatti|Boothakal|Karuvalankadu|Nachilipattipudur"],["Srirangam Dn","Periyamangalam","Uppiliapuram","621010","Turaiyur HO","Periyamangalam|Chinnamangalam|Nallamathi|Chinnanagoor|Periya nagoor|Malanagadu|Melvanjarai|Naduvanjarai|Mylakulam"],["Srirangam Dn","Puthur","Uppiliapuram","621010","Turaiyur HO","Puthur|Kundakadi|Periya sithur|Perumparappu"],["Srirangam Dn","Thanneerpallam","Uppiliapuram","621010","Turaiyur HO","Thanneerpallam|Kambur|Keelkarai|Solamathi"],["Srirangam Dn","Top Sengattupatti","Uppiliapuram","621010","Turaiyur HO","Top Sengattupatti|Lakshmanapuram|Sembur"],["Srirangam Dn","Venkatachalapuram","Uppiliapuram","621010","Turaiyur HO","Venkatachalapuram|Gandhipuram|Podalathi kaikatti"],["Srirangam Dn","Sobanapuram","Uppiliapuram","621010","Turaiyur HO","Sobanapuram|Kanjerimalai|Kanjerimalaipudur|oduvampatti|Osarapalli"],["Srirangam Dn","Not Applicable","Vyrichettipalayam","621012","Turaiyur HO","Vyrichettipalayam|Kalvikarpagam school|Pasilikombai"],["Srirangam Dn","Koppampatti","Vyrichettipalayam","621012","Turaiyur HO","Koppampatti|Eachampatti|Karapudaiyanpatti|Muthaiahpalayam|Rajapalayam|Oonpathukottagai"],["Srirangam Dn","Naganallur","Vyrichettipalayam","621012","Turaiyur HO","Naganallur|Sukkalampatti"],["Srirangam Dn","T.baderpettai","Vyrichettipalayam","621012","Turaiyur HO","T.Baderpettai|Karunkuttai"],["Srirangam Dn","T.murungapatti","Vyrichettipalayam","621012","Turaiyur HO","T.Murungapatti|Vellalapatti"],["Srirangam Dn","T.mangapattipudur","Vyrichettipalayam","621012","Turaiyur HO","T.Mangapattipudur|Old T.Mangapattipudur"],["Srirangam Dn","Not Applicable","Pagalavadi","621014","Turaiyur HO","Pagalavadi|Jayaram college|Nallavannipatti|Echampatti"],["Srirangam Dn","Adhanur","Pagalavadi","621014","Turaiyur HO","Adhanur|Thavittupatti|Ullur|Sellayipalayam"],["Srirangam Dn","Ammapatti","Pagalavadi","621014","Turaiyur HO","Ammapatti|Kalipatti"],["Srirangam Dn","Kaliyampatti","Pagalavadi","621014","Turaiyur HO","Kaliyampatti"],["Srirangam Dn","Kalladipatti","Pagalavadi","621014","Turaiyur HO","Kalladipatti|Kizhakottam|Veliyanur"],["Srirangam Dn","Karattampatti","Pagalavadi","621014","Turaiyur HO","Karattampatti|Kizhamedu|Meenakshipuram|Melur|Viswampallam"],["Srirangam Dn","Singalandapuram","Pagalavadi","621014","Turaiyur HO","Singalandapuram|Therkiyur"],["Srirangam Dn","Singalandapuram","Kannanur","621206","Turaiyur HO","Kannanur"],["Srirangam Dn","Not Applicable","Kannanur","621206","Turaiyur HO","Chinnasalempatti|Ponnambalapatti|Samathuvapuram"],["Srirangam Dn","Devarappampatti","Kannanur","621206","Turaiyur HO","Devarappampatti|Kallikudi"],["Srirangam Dn","Iyyampalayam","Kannanur","621206","Turaiyur HO","Iyyampalayam|Kurumbapatti"],["Srirangam Dn","Kannanur Palayam","Kannanur","621206","Turaiyur HO","Kannanur Palayam|Velayudam palayam"],["Srirangam Dn","Kattanampatti","Kannanur","621206","Turaiyur HO","Kattanampatti|Keeripatti|Marukalampatti|Nalliyampatti"],["Srirangam Dn","Kothampatti","Kannanur","621206","Turaiyur HO","Kothampatti|kollapatti|Pethupatti"],["Srirangam Dn","Ponnusangampatti","Kannanur","621206","Turaiyur HO","Ponnusangampatti|Kiliyanurpatti|Meenatchipatti"],["Srirangam Dn","Veeramachanpatti","Kannanur","621206","Turaiyur HO","Veeramachanpatti|Kembiyampatti|V.Thavittupatti|Sikkanathapuram"],["Srirangam Dn","Not Applicable","Mettupalayam","621210","Turaiyur HO","Mettupalayam|Busstand|Deverayampatti|Konangipatti|Morupatti|Salakkadu"],["Srirangam Dn","Alagapuri","Mettupalayam","621210","Turaiyur HO","Alagapuri|A K Salakkadu|Velampatti"],["Srirangam Dn","Angiyam","Mettupalayam","621210","Turaiyur HO","Angiyam|Koneripatti"],["Srirangam Dn","Kargudi","Mettupalayam","621210","Turaiyur HO","Kargudi|Chinnakargudi"],["Srirangam Dn","Karikali","Mettupalayam","621210","Turaiyur HO","Karikali|Ganapathui Nagar|Orudaiyanpatti|Salakkadu|Uthandampatti"],["Srirangam Dn","Pillapalayam","Mettupalayam","621210","Turaiyur HO","pillapalayam|Illuppur|Latchumanapuram|Melur"],["Srirangam Dn","M.karuppampatti","Mettupalayam","621210","Turaiyur HO","M.Karuppampatti|Amaravathi salai|Muthurajapuram"],["Srirangam Dn","Not Applicable","Bikshandarkoil","621216","Srirangam HO","Mahalakshmi Nagar|Bikshandarkoil|Sellatamil Nagar|No 1 Tolgate|Pangaryarsalai|Pookollaithoppu|Beerangimedu"],["Srirangam Dn","Kuthur","Bikshandarkoil","621216","Srirangam HO","Kuthur|Mavilatheru|Palur|Sengodai|Vilvakudi|Panamangalam"],["Srirangam Dn","Nochiam","Bikshandarkoil","621216","Srirangam HO","Nochiam|Athani|Mnerkuppai|Srirangarajapuram"],["Srirangam Dn","Thalakudi","Bikshandarkoil","621216","Srirangam HO","Thalakudi|Keeramangalam|Akilandapuram"],["Srirangam Dn","Thiruvasi","Bikshandarkoil","621216","Srirangam HO","Thiruvasi|Kudapalli|Manpidimangalam"],["Srirangam Dn","Not Applicable","Gunasilam","621204","Srirangam HO","Gunasilam"],["Srirangam Dn","Vathalai Gudalur","Gunasilam","621204","Srirangam HO","Vathalai Gudalur|No.2. Kariyamanikkam|Upper Anaicut|Police station"],["Srirangam Dn","Sithambur","Gunasilam","621204","Srirangam HO","Sithambur|Kauveripalayam|Komangalam|Pudupatti|I Kulathurpatti|South Sithambur"],["Srirangam Dn","Amur","Gunasilam","621204","Srirangam HO","Amur|Karalavazhi|Kottur|Manapalayam"],["Srirangam Dn","Not Applicable","Irungalur","621105","Srirangam HO","Irungalur"],["Srirangam Dn","Nedungur","Irungalur","621105","Srirangam HO","Nedungur|Neikulam|Cholingapuram"],["Srirangam Dn","Periyakurukkai","Irungalur","621105","Srirangam HO","Periyakurukkai|Chavadi"],["Srirangam Dn","Reddimangudi","Irungalur","621105","Srirangam HO","Reddimangudi|Manikandam"],["Srirangam Dn","Tirupattur","Irungalur","621105","Srirangam HO","Tirupattur|North street|South street"],["Srirangam Dn","Siruganur","Irungalur","621105","Srirangam HO","Siruganur|Angalamman Engineering college|MAM ENGG. COLLEGE|Chinnarediipalayam"],["Srirangam Dn","Konalai","Irungalur","621105","Srirangam HO","Konalai|Ayikudi|kalpalayam|Road point"],["Srirangam Dn","Not Applicable","Kolakkanatham","621106","Srirangam HO","Kolakkanatham|Aynapuram|Veterinary hospital"],["Srirangam Dn","Garudamangalam","Kolakkanatham","621106","Srirangam HO","Garudamangalam|Anaipadi|Nallur"],["Srirangam Dn","Kolathur","Kolakkanatham","621106","Srirangam HO","Thimmur|Kolathur"],["Srirangam Dn","Sathanur","Kolakkanatham","621106","Srirangam HO","Sathanur|Kudikadu"],["Srirangam Dn","Not Applicable","Manachanallur","621005","Srirangam HO","Manachanallur|Melaseedevimangalam"],["Srirangam Dn","Azhagiyamanavalam","Manachanallur","621005","Srirangam HO","Azhagiyamanavalam|Gopurapatti|Pachur|Thiruvarangapatti|Veeranthanallur"],["Srirangam Dn","C.ayyampalayam","Manachanallur","621005","Srirangam HO","C.Ayyampalayam|Karungadu|Melur|Nadarpallam|Vadakkikadu"],["Srirangam Dn","Kalpalayam","Manachanallur","621005","Srirangam HO","Kalpalayam|Echampatti|Nangamangalachatram|South Echampatti|west Echampatti"],["Srirangam Dn","Kariyamanikkam","Manachanallur","621005","Srirangam HO","Kariyamanikkam|Kanniyakudi|Thaluthalai"],["Srirangam Dn","Kovathakudi","Manachanallur","621005","Srirangam HO","Kovathakudi|Govindapuram|Kadukkathurai|Kurangupettai"],["Srirangam Dn","Rajampalayam","Manachanallur","621005","Srirangam HO","Rajampalayam|Idayapatti|Saalakadu|Salakkadu school"],["Srirangam Dn","Tattamangalam","Manachanallur","621005","Srirangam HO","Tattamangalam|Salaipatti|South Tattamangalam"],["Srirangam Dn","Valaiyur","Manachanallur","621005","Srirangam HO","Valaiyur|Palaiyur|Sriperumpudhur"],["Srirangam Dn","Tirupanjili","Manachanallur","621005","Srirangam HO","Tirupanjili|Echampatti|Kavundampatti|Palaiyur|Sangilipatti|Kottathandupallam"],["Srirangam Dn","Not Applicable","Padalur","621109","Srirangam HO","Padalur"],["Srirangam Dn","Alathurgate","Padalur","621109","Srirangam HO","Alathur|Irur|Perumalpalayam"],["Srirangam Dn","Karai","Padalur","621109","Srirangam HO","Karai|Pudhu kurichi"],["Srirangam Dn","Ootathur","Padalur","621109","Srirangam HO","Ootathur|Namba kurichi|Kizha Theru"],["Srirangam Dn","Seedevimangalam","Padalur","621109","Srirangam HO","Seedevimangalam|Koothanur"],["Srirangam Dn","Therani","Padalur","621109","Srirangam HO","Therani|Therani palayam|Ukkalur"],["Srirangam Dn","Naranamangalam","Padalur","621109","Srirangam HO","Naranamangalam|Vijayagopalapuram"],["Srirangam Dn","Not Applicable","Pulivalam","621006","Turaiyur HO","Pulivalam"],["Srirangam Dn","Mambarai","Pulivalam","621006","Turaiyur HO","mambarai|Santhanapatti|Palampudur"],["Srirangam Dn","Moovanur","Pulivalam","621006","Turaiyur HO","Moovanur|Velur|Maniyampatti|Kizhakannukulam|Thanneerpandal|Vengaimandalam|Devarpuram"],["Srirangam Dn","Omandur","Pulivalam","621006","Turaiyur HO","Omandur|Kizhapatti|Sirugudi"],["Srirangam Dn","Peramangalam","Pulivalam","621006","Turaiyur HO","Peramangalam|Kuruvikarankulam|Mnaiyampatti"],["Srirangam Dn","Thinnanur","Pulivalam","621006","Turaiyur HO","Thinnanur|Mettur|Illupaiyur|Srirenganur"],["Srirangam Dn","Not Applicable","Purathakudi","621111","Srirangam HO","Purathakudi|Magizhampadi"],["Srirangam Dn","Neikuppai","Purathakudi","621111","Srirangam HO","Neikuppai|Dharmanathapuram|Kizhamanimangalam"],["Srirangam Dn","R.valavanur","Purathakudi","621111","Srirangam HO","Rathinagudi|R.Valavanur"],["Srirangam Dn","Not Applicable","Samayapuram","621112","Srirangam HO","Samayapuram|Kallikudi|Othanur|Poosarikottam"],["Srirangam Dn","Devimangalam","Samayapuram","621112","Srirangam HO","Devimangalam|Kizhavangaram|Melavangaram|Akkaraipatti"],["Srirangam Dn","Marudur","Samayapuram","621112","Srirangam HO","Marudur|Agraharam|Narimedu|Pandiyan street"],["Srirangam Dn","Pallividai","Samayapuram","621112","Srirangam HO","Pallividai|Injur|Sathampadi|Ilakurichi|V.Thuraiyur|Vengankudi|Madakurichi"],["Srirangam Dn","Not Applicable","Sirugambur","621213","Srirangam HO","Sirugambur|Ramagiripettai|Chettimangalam|Sengudi"],["Srirangam Dn","Cholanganallur","Sirugambur","621213","Srirangam HO","Cholanganallur|Kuruvampatti|Valmalpalayam"],["Srirangam Dn","Kiliyanallur","Sirugambur","621213","Srirangam HO","kiliyanallur|Silaiyathi|Agraharam|Vaya Tirupancheri"],["Srirangam Dn","Pukkathurai","Sirugambur","621213","Srirangam HO","Pukkathurai|Neiveli|Sunaipuganallur"],["Srirangam Dn","Sennakarai","Sirugambur","621213","Srirangam HO","Sennakarai|Kallur|Veppanthurai"],["Srirangam Dn","Todaiyur","Sirugambur","621213","Srirangam HO","Todaiyur|Melpatthu|Pandiyapuram"],["Srirangam Dn","Not Applicable","Tiruvanaikoil","620005","Srirangam HO","Tiruvanaikoil"],["Srirangam Dn","Tiruvalarsolai","Tiruvanaikoil","620005","Srirangam HO","Tiruvalarsolai|Odathoppu|Panaiyapuram|Ponnurangapuram|Thirupalanthurai"],["Srirangam Dn","Uthamaseri","Tiruvanaikoil","620005","Srirangam HO","Uthamaseri|Kizha Theru"],["Srirangam Dn","Not Applicable","Srirangam HO","620006","Srirangam HO","Srirangam North"],["Srirangam Dn","Melur","Srirangam HO","620006","Srirangam HO","Melur"],["Srirangam Dn","Not Applicable","Tiruvellarai","621009","Srirangam HO","Tiruvellarai|Theerampalayam|Pillampatti|Vellaikulam"],["Srirangam Dn","Kattukulam","Tiruvellarai","621009","Srirangam HO","Kattukulam|Satharapatti|Sellankarai|Udayapatti|Kalavaipatti|Chinna Kattukulam"],["Srirangam Dn","Poonampalayam","Tiruvellarai","621009","Srirangam HO","Poonampalayam|Vadakkipatti"],["Srirangam Dn","Sirupathur","Tiruvellarai","621009","Srirangam HO","North Sirupathur|South Sirupathur|Mettur|Veerani"],["Srirangam Dn","Ayilur","Siruvachur","621113","Srirangam HO","Ayilur|Eraiya samuthiram"],["Srirangam Dn","Kalpadi","Siruvachur","621113","Srirangam HO","Kalpadi|Neduvasal"],["Srirangam Dn","K.eraiyur","Siruvachur","621113","Srirangam HO","K.Eraiyur"],["Srirangam Dn","Siruganpur","Siruvachur","621113","Srirangam HO","Nathakadu|Siruganpur|Therkumadavi"],["Srirangam Dn","Varagupadi","Siruvachur","621113","Srirangam HO","Varagupadi|A.Kudikadu"],["Srirangam Dn","Not Applicable","Ammapalayam","621101","Turaiyur HO","Ammapalayam"],["Srirangam Dn","Kalarampatti","Ammapalayam","621101","Turaiyur HO","Kalarampatti"],["Srirangam Dn","Melapuliyur","Ammapalayam","621101","Turaiyur HO","Melapuliyur|Navalur"],["Srirangam Dn","Puduathur","Ammapalayam","621101","Turaiyur HO","PuduAthur"],["Srirangam Dn","Ladapuram","Ammapalayam","621101","Turaiyur HO","Ladapuram|Saravanapuram"],["Srirangam Dn","Not Applicable","Annamangalam","621102","Turaiyur HO","Annamangalam"],["Srirangam Dn","Arasalur","Annamangalam","621102","Turaiyur HO","Arasalur|Echankadu|Poombugar"],["Srirangam Dn","Viswagudi","Annamangalam","621102","Turaiyur HO","Mohammad Pattanam|Pillaiyarpalayam"],["Srirangam Dn","Not Applicable","Arumbavur","621103","Turaiyur HO","Arumbavur"],["Srirangam Dn","A.mettur","Arumbavur","621103","Turaiyur HO","A.Mettur|Ayyarpalayam|Koraiyaru|Semmankuttai|Kannukuli Nagar"],["Srirangam Dn","Panampatti","Arumbavur","621103","Turaiyur HO","Panampatti|Kuttara Kundru|M.Pudur|Vettuval medu|Gounder alayam|Sasthiri Nagar|Boomi Thanam"],["Srirangam Dn","Thaluthalai","Arumbavur","621103","Turaiyur HO","Thaluthalai|Thalai Nagar"],["Srirangam Dn","Thondamanthurai","Arumbavur","621103","Turaiyur HO","Thondamanthurai|Vijayapuram|Pooncholai"],["Srirangam Dn","Vengalam","Arumbavur","621103","Turaiyur HO","Vengalam"],["Srirangam Dn","Not Applicable","Chettikulam","621104","Turaiyur HO","Chettikulam|Kurur|Malai Adivaram"],["Srirangam Dn","Bommanapadi","Chettikulam","621104","Turaiyur HO","Bommanapadi"],["Srirangam Dn","C.mavilangai","Chettikulam","621104","Turaiyur HO","C.Mavilangai"],["Srirangam Dn","Chatramanai","Chettikulam","621104","Turaiyur HO","Chatramanai"],["Srirangam Dn","Kizhakanavai","Chettikulam","621104","Turaiyur HO","Kizhakanavai|Thambiranpatti|Renganathapuram"],["Srirangam Dn","Nattarmangalam","Chettikulam","621104","Turaiyur HO","Nattarmangalam|Echankadu|J.J.Colony"],["Srirangam Dn","Perahambi","Chettikulam","621104","Turaiyur HO","Perahambi"],["Srirangam Dn","Shanamangalam","Chettikulam","621104","Turaiyur HO","Shanamangalam|Maniyankurichi|Marammalreddiyarpalayam"],["Srirangam Dn","T.valaiyur","Chettikulam","621104","Turaiyur HO","Valaiyur"],["Srirangam Dn","Velur","Chettikulam","621104","Turaiyur HO","Velur|Pudu Velur"],["Srirangam Dn","Not Applicable","Kirambur","621002","Turaiyur HO","Kirambur|Kombai Pudur"],["Srirangam Dn","Kinathur","Kirambur","621002","Turaiyur HO","Kinathur|Thanneerpallam|Ramanathapuram|Nesakulam|Silaiyur|Vallar"],["Srirangam Dn","Kurichi","Kirambur","621002","Turaiyur HO","Kurichi|Sengatthur|Valaiyur|Thenpadi|Thalar"],["Srirangam Dn","Manalodai","Kirambur","621002","Turaiyur HO","Manalodai|Thalur|Thonur|Chinna Illupur|Periya Illupur|Chinna Palamalai|Periya Palamalai|Sikkadu"],["Srirangam Dn","Maruvathur","Kirambur","621002","Turaiyur HO","Maruvathur"],["Srirangam Dn","Nagalapuram","Kirambur","621002","Turaiyur HO","Nagalapuram"],["Srirangam Dn","Selliapalayam","Kirambur","621002","Turaiyur HO","Selliapalayam"],["Srirangam Dn","Pudur","Kirambur","621002","Turaiyur HO","Pudur|Palayam|Parathal|Nagoor"],["Srirangam Dn","Sembulichanpatti","Kirambur","621002","Turaiyur HO","Sembulichanpatti|Melur|Bonthai|Maruthai|Erumapatti|Erikadu"],["Srirangam Dn","Sengattupatti","Kirambur","621002","Turaiyur HO","Sengattupatti|Moolakadu|Poonatchi|Thannerpandal"],["Srirangam Dn","Sorathur","Kirambur","621002","Turaiyur HO","Sorathur|Adivaram|Mettu Sorathur|Kizhakku vadi|Nalliyampalayam"],["Srirangam Dn","T.renganathapuram","Kirambur","621002","Turaiyur HO","T.Renganathapuram"],["Srirangam Dn","Vengadathanur","Kirambur","621002","Turaiyur HO","Vengadathanur|Ammampalayam"],["Srirangam Dn","Not Applicable","Kottathur","621004","Turaiyur HO","Kottathur|Gandhi Nagar|Government Hospital"],["Srirangam Dn","Kizhakunnupatti","Kottathur","621004","Turaiyur HO","Kizhakunnupatti|Melakunnupatti|Puliyampatti"],["Srirangam Dn","Muthaiyampalayam","Kottathur","621004","Turaiyur HO","Muthaiyampalayam"],["Srirangam Dn","Naduvalur","Kottathur","621004","Turaiyur HO","Naduvalur|Mela Naduvalur"],["Srirangam Dn","T.sathanur","Kottathur","621004","Turaiyur HO","T.Sathanur"],["Srirangam Dn","Not Applicable","Nakkasalem","621118","Turaiyur HO","Nakkasalem"],["Srirangam Dn","Adaikampatti","Nakkasalem","621118","Turaiyur HO","Adaikampatti"],["Srirangam Dn","Pudu Ammapalayam","Nakkasalem","621118","Turaiyur HO","Pudu Ammapalayam|Echampatti"],["Srirangam Dn","Siruvayalur","Nakkasalem","621118","Turaiyur HO","Siruvayalur|Mangoon"],["Srirangam Dn","Not Applicable","T.kalathur","621114","Turaiyur HO","Elanthalapatti|T.Kalathur"],["Srirangam Dn","Kannapadi","T.kalathur","621114","Turaiyur HO","Kannapadi|Nathakadu"],["Srirangam Dn","Tenur","T.kalathur","621114","Turaiyur HO","Tenur|Thottiyapatti"],["Srirangam Dn","Not Applicable","Puthanampatti","621007","Turaiyur HO","Puthanampatti|Vellakalpatti|Nehru College"],["Srirangam Dn","Abinimangalam","Puthanampatti","621007","Turaiyur HO","Abinimangalam"],["Srirangam Dn","Edumalai","Puthanampatti","621007","Turaiyur HO","Edumalai|Varadharajapuram"],["Srirangam Dn","Not Applicable","Veppanthattai","621116","Turaiyur HO","Veppanthattai|Arts College|union Office|Taluk Office"],["Srirangam Dn","Krishnapuram","Veppanthattai","621116","Turaiyur HO","Krishnapuram"],["Srirangam Dn","Thondapadi","Veppanthattai","621116","Turaiyur HO","Thondapadi"],["Srirangam Dn","Neikuppai","Veppanthattai","621116","Turaiyur HO","Neikuppai|Siruvayalur"],["Srirangam Dn","Vembavur","Veppanthattai","621116","Turaiyur HO","Vembavur|Mavilangai|Periya Vadakarai"],["Srirangam Dn","Venganur","Veppanthattai","621116","Turaiyur HO","Venganur|Udumbiyam"],["Srirangam Dn","Not Applicable","Yesanai","621219","Turaiyur HO","Yesanai|Pappangarai|Kizhakarai"],["Srirangam Dn","Anukkur","Yesanai","621219","Turaiyur HO","Anukkur|Kudikadu"],["Srirangam Dn","Vadakku Madevi","Yesanai","621219","Turaiyur HO","Vadakku Madevi|Somanathapudur"],["Nagapattinam Dn","Direct Delivery (SO)","Andanapettai SO","611102","","andanapettai|Papakovil|chinna nariyankudi|samathuvapuram"],["Nagapattinam Dn","Aymazhai","Andanapettai SO","611102","","aymazhai|agalangan|manikapangu|sukkanur"],["Nagapattinam Dn","Cinnathumbur","Andanapettai SO","611102","","cinnathumbur|periyathumbur|pattam|gramathumedu|alamalai"],["Nagapattinam Dn","Nirthanamangalam","Andanapettai SO","611102","","nirthanamangalam|servaikaranthoppu|kurichi|chetticherry|vadavoor|narasingamangalam"],["Nagapattinam Dn","Pappakovil","Andanapettai SO","611102","","pappakovil|karuvelankadai|erumsalai|thideerkuppam|thiruvanthapuram|periyanariyankudi|kudunelveli|karuveli"],["Nagapattinam Dn","Direct Delivery (SO)","Kilayur SO","611103","","kilayur|Thirumanagudi|mela Eesanur|keezha esanur|Therkuveli|soorachavali|Velavankattalai"],["Nagapattinam Dn","Karunkanni","Kilayur SO","611103","","karunkanni|Melapidagai|Magizhi|Upputhedal|German colony"],["Nagapattinam Dn","Madapuram","Kilayur SO","611103","","Madapuram|Meenamanallur|Thenpathi|kalathidalkarai|koilpathu"],["Nagapattinam Dn","Solavidyapuram","Kilayur SO","611103","","Solavidypauram|Thalayamalai|Sanjayakulam|Keerandhi|Annainagar"],["Nagapattinam Dn","Venmananchery","Kilayur SO","611103","","Venmananchery|Thaiyan thappu|Achukattalai|Vadapathi|Thenpathi|Kattiyanodai|Amarakonmoolai|Sakiliyan Vaikal karai"],["Nagapattinam Dn","Alathambadi BO","Ponnirai SO","610203","","Ayyur|kadambangudi|Tholuthur|Madapuram|kothangudi|sokkanathar kovil st|palayangudi|karumbiyur|Alathambadi"],["Nagapattinam Dn","Manali BO","Ponnirai SO","610203","","Manali|Kurumbal|Railway street|M.K.nagar|Parapagaram|Alangal"],["Nagapattinam Dn","Vikkirapandiyam BO","BO Ponnirai SO","610203","","vikkirapandiyam|Melathankarai|Ramacharapuram|pallavarayankattalai|manjavadi|Alathur|Jeevastreet|vallapustreet|keeranthoppu|Eari street"],["Nagapattinam Dn","Andankarai","Ponnirai SO","610203","","Andankarai|Alivalam|Poosalangudi|Punjaiyur|Nanthimangudi|Munniyur"],["Nagapattinam Dn","Melavalakarai BO","Thirukuvalai SO","610204","","melavalakarai|jeeva nagar|keelavalakarai|valakarai|eraivaikadu|keela nattiruppu|ramankottagam|melakattalai|middle st|avaniyamman Kovil Street"],["Nagapattinam Dn","Tiruvoimur BO","Tirukkuvalai SO","610204","","Tiruvoimur|Thenkarai esanur|Alangudi|Esanur kattalai|Thiruvasal"],["Nagapattinam Dn","Ettukudi BO","Thirukkuvalai SO","610204","","Ettukudi|Urangudi|Sornakudi|sathiyamangalam|periyaperumal kottagam|vaduvur"],["Nagapattinam Dn","Kunur BO","Ponnirai SO","610203","","kunnur|Tholachery|Natham|Narayanapuram|Nangali|Madapuram|Thiruvalanjuli|Kottagam"],["Nagapattinam Dn","Sithaimur BO","Ponnirai SO","610203","","Sithaimur|Keeramper|Thiyagarajapuram|Koomur|Othakoomur|Sathiyakulam|Perumal thidal"],["Nagapattinam Dn","Thirukuvalai SO","Thirukuvalai SO","610204","","Karugudi|Samathuvapuram|chinna vadaku veli|chinna karugudi|Kundur|Erithidal|Melanattu irupu|Thenpuram|keelkudi|kk nagar|vadakarai|potterithidal|Pandaravodai|Keela street"],["Nagapattinam Dn","Ponnirai SO","Ponnirai SO","610203","","Ponnirai|Elavarasanallur|Thakaraveli|Keeranthi|Athanur"],["Nagapattinam Dn","Keeralathur BO","Thirunelvelikaval SO","610205","","keeralathur|madapuram|elluppur|thirukollikadu"],["Nagapattinam Dn","Seruvavamani BO","Thirunelvelikaval SO","610205","","Seruvavamani|sivanandarkovil|adhividangam|melasethi|visalatchipuram|Tamarai pallam"],["Nagapattinam Dn","Thirunelvelikaval SO","Thirunelvelikaval SO","610205","","pudur|thirunelvelikaval|thiruthangur|thittachery|komal|marangudi|west duraikudi|East duraikudi|west namachivayapuram|east namachivayapuram|east neiveli"],["Nagapattinam Dn","Karaiyur BO","Kangalanchery SO","610101","","Karaiyur|Serugudi|Thaneerpanthal|Eswaravasal|Vanniyur"],["Nagapattinam Dn","Direct Delivery (SO)","Kamalapuram SO","610102","","punavasal|ottanachiyarkudi|melanakudi|thirupunjai|vengaramperaiyur|bharathimoolangudi|annavasal|nimalachery|boopathirajapuram|arivalur|melamanali|karuppur|ezhakondaan|nochikudi|poonthalangudi"],["Nagapattinam Dn","Budamangalam BO","Kamalapuram SO","610102","","vakkaranallur|melapangatangudi|neermangalam|kavalakudi|melaradhanallur|melakannichangudi|keelakannichangudi|vadapathi|thenpathi|panangudi|kottagam"],["Nagapattinam Dn","Erukattur BO","Kamalapuram SO","610102","","melaerukattur|keelaerukkatur|natham|keelaparuthiyur|vaduvakkudi|kudhumbanayinar Kovil"],["Nagapattinam Dn","Kankoduthavanitham BO","Kamalapuram SO","610102","","thirumancholai|thirupanipettai|kavalakudi|vidayapuram|thakkalur|aalavai|paruthiyur|vadakkusethi"],["Nagapattinam Dn","Velukkudi BO","Kamalapuram SO","610102","","keelapanagatangudi|mangalapuram|neermangalam|kadamanagudi|kombur|maligaithidal|kalladi|karnavur|sithanakudi|vadapathi"],["Nagapattinam Dn","Kottarakudi BO","Kangalanchery SO","610101","","kottarakudi|perunsathankudi|Nallukudi|porkalakudi|vadaodai|ukkadai|chinnakannamangalam|kondaman nayakkan thoppu"],["Nagapattinam Dn","Suranur BO","Kangalanchery SO","610101","","Mela Suranur|Keela Suranur|Pirangudi|Thiruvathiraimangalam|Nedunkattangudi|Keelanedunkattangudi|Odacheri|Pandara Odai|Samathuvapuram"],["Nagapattinam Dn","Vaipur BO","Kangalanchery SO","610101","","Keelavaipur|Puthu Nagar|Elumukkal|Melur|Thenpathi|Puthur|Vaikkal vettu"],["Nagapattinam Dn","Kanganlancheri SO","Kanganlancheri","610101","","sorakudi|narikudi|natham|Bharathidasan nagar|sri kannayiramoorthy nagar|R K nagar|guna nagar|G R Nagar|ashaleswarar nagar|nagore main road|alli nagar|kuberan nagar|ganesh nagar|mill Street|colony street|railway colony street|poondi mela street|keela street|padugai|pommanatham|vandampalai kumaran nagar|ganesh nagar|north Street|sivasakthi nagar|m g r nagar|padmavathi nagar|krishna Nagar|soundaravalli ambal Nagar|Srinivasa Nagar|packirisamy pillai nagar|dhanapal pillai nagar|nimal nagar|ambal Nagar|eswari nagar|Seetha Lakshmi Nagar|viswa Nagar|vignesh Nagar|perumbugalore road|asiriyar nagar|krishna nagar|sastha nagar|eswari nagar|puthu street|thiruvasal street|Agraharam|mariyamman Kovil Street|eswari nagar|kaleeswari nagar|kallar street|pidari Kovil Street|vanjinathan nagar|vasan nagar|salaikara street|poonga nagar|voc nagar|melaveli|kalyanasundaram nagar|subash nagar|sengamedu|sri mahasakthi mariyamman nagar|sri sivasakthi nagar|sivam nagar|jothivinsyagar nagar"],["Nagapattinam Dn","Visalur BO","Central University SO","610005","","Visalur|Rarathimangalam|Naduvacherry|Neermulli|Thiruparkadal|Keezha Rarathimangalam|Malaiyapillaisavadi|Ayangarsavadi|Kondanpalli"],["Nagapattinam Dn","Tirupayathangudi BO","Kangalancheri SO","610101","","Veeraperumanallur|Andithoppu|Tirupayathangudi|Nithiyapettai|Vadapathi|PSR Nagar|Thottam|Appakulam|Kamarajapuram|GH Road"],["Nagapattinam Dn","Thiruvarur Central University SO","Kangalancheri SO","610005","","ADMIN BLOCK|LADIES HOSTEL|GENTS HOSTEL|MRSH|NMRSH|NEELAKUDI AGRAHARAM|BAJANA MADA STREET|THIYAGARAJAPURAM|COLONY STREET|CPWD OFFICE|PANNAIVILAGAM|CHAKKARAMANGALAM|SELVAPURAM|SENGAMEDU|KV SCHOOL|ATHAMANGALAM|NAGAKUDI|VALLUVAR STREET|SATHAMANGALAM|POMMANATHAM (AT STREET)|PONMANATHAM MAIN ROAD|ATHIVINAYAGAR NAGAR|KARUNAKARANALLUR|NEELAKUDI ROAD STREET|SOUTH STREET|MELPATHI|NORTH STREET|CUTN MAIN ENTRANCE"],["Nagapattinam Dn","Nadapur BO","Kangalancherry SO","610101","","Nadapur|Vichur colony|Santhaiveli|kalayana iruppu|ukkadai"],["Nagapattinam Dn","Moongilkudi BO","Central University SO","610005","","KAKKAKOTTUR|KUDIYANA STREET|SIVAN KOVIL STREET|COLONY STREET|MOONGILKUDI|ADIDRAVIDAR STREET|AATRANGARAI STREET|SOUTH STREET|NORTH STREET|THACHAR STREET.|OMAKULAM|SOUTH STREET|NORTH STREET|KANNU KOVIL STREET|KUVALAIKKAL|MAIN ROAD|COLONY STREET|SOUTH STREET|NORTH STREET|AGRAHARAM|KOVILNANGAI|ADIDRAVIDAR STREET"],["Nagapattinam Dn","Direct Delivery (SO)","Katchanam SO","610201","","Kachanam Main road|kilvelore road|kakam|Apparakudi|Parvati thidal|vip nagar|panangadi|katchanagaram|paduthan thoppu"],["Nagapattinam Dn","Ammanur BO","Kachanam SO","610201","","Mela Ammanur|Keela Ammanur|Kothangudi|Vilathur|Pambupungunthanallur|Vallam|Vanniyadi komal|Kattalai"],["Nagapattinam Dn","Mutharasapuram BO","Kachanam SO","610201","","Mutharasapuram|Andipalayam|koomur|katchanagaram east|seranallur|koodakudi"],["Nagapattinam Dn","Suramangalam BO","Kachanam SO","610201","","vaduvakuddi|velikandam|karuvelamangudi|sun city|naal road|pangal"],["Nagapattinam Dn","Kilathanilapadi BO","Thevur SO","611109","","kilathanilapadi|Melathanilapadi|Melodai|Vanniyadi|Needur|Sathiyamangalam|Maraikayar kattalai"],["Nagapattinam Dn","Direct Delivery (SO)","Valivalam SO","610207","","Kodiyalathur|Vadapathy|Keerangudi|Mela Vidangalore|Keela Vidangalore|Sundarapandiyam|Anakudi|Kadambangudi|Keelaveli"],["Nagapattinam Dn","Therkupanaiyur BO","Valivalam SO","610207","","Vallavinayagankottagam|Muppathikottagam|Madhakovil|Elavathadi|Vadakupanaiyur|Mohanambalpuram|Pasukidaveli"],["Nagapattinam Dn","Okkur BO","Nagore SO","610207","","Moongilkudi|kadamvangudi|vazaokkur|vilambakkam|okkur|mula padugai|sempiyan nathi|elakkal|vengidangal"],["Nagapattinam Dn","Panangudi BO","Nagore SO","611002","","p Panangudi|m Panangudi|karaimedu|yearimedu|Sevabarathi|sannamangalam"],["Nagapattinam Dn","Direct Delivery (SO)","Nagore SO","611002","","palakadu|vadagudi|thethi"],["Nagapattinam Dn","Narimanam BO","Nagore SO","611002","","sirunangai|vellapakkam|sullangal|uthamacholapuram|naranamangalam|narimanam"],["Nagapattinam Dn","Koorathangudi BO","Valivalam SO","610207","","thiyagarajapuram|thulasiapuram|melpathi|manalur|keelpathi|keela nagalur|thiruvasal thoppu|road st manalur|mela nagalur"],["Nagapattinam Dn","Koilkannapur BO","Valivalam SO","610207","","Pannaiyur|Mavilangai|Thenmaruthur|Vadamarudhur|Padugai|Adamangalam|Jeeva nagar|Anna nagar|Keelakannapur|Ramachandrapuram|Semponvari"],["Nagapattinam Dn","Kolappadu BO","Valivalam SO","610207","","Agara kolappadu|Senaiyangudi|Koothanpathu|Andipalayam|Paiyur|Udaiyan Paiyur|Periya karugudi|Chinna karugudi|Koothanpathu"],["Nagapattinam Dn","Muttam BO","Nagore SO","611002","","Kovilpatthu|Vetrivazhkai|sevabharathi|palani thidal|Boothangudi|Akilandapuram|muttam|Fisheries engineering college"],["Nagapattinam Dn","Melavanjore BO","Nagore SO","611002","","melavanjore|keezhavanjore|samathuvapuram|Fisheries Unversity"],["Nagapattinam Dn","Killukudi BO","Thevur SO","611109","","Killukudi (south st|north st|south ad.st|mariyamman Kovil st|perumal Kovil st|ayyanar Kovil st|keezha st)|Ayyadimangalam (kaliyamman Kovil st|colony st)|Kariyamangalam (south st|north st|mgr nagar)|padugai|kadalagudi(palam|keezha st|pidari Kovil st|mela st|iluppai thoppu|perumal Kovil st)|valathamangalam (keezha st|nadu st)|Samathuvapuram (thamarai st|thazhampoo st|malligai st|mullai st|alli st)|Kothangudi|pillur|Sattiyakudi (Kovil st|main road|bazzar st|mill st|colony st)"],["Nagapattinam Dn","Direct Delivery (SO)","Kuthur SO","611109","","samathaniya street|rahamanya street|south street|kuthur|gandhi street|muslim mudukku street|periya theru|mariyamman kovil theru|kuthur|keezha theru|kuthur|tamil mudukku theru|mettu street|vannankula vadaku street|vannankula theruku street|erikkarai street|mudaliyar street|palani andavar kovil st|school street|madagadi st|pallivasal st|kuthur|pallivasal st|kurukatthi|north st|kurukathi|rice mill st|kuthur|new st|saliya st|indra colony|kodikkal st|mariyamman kovil st|kurukkathi|nadar st|periyar nagar|kaduvetti st|main ரோடு|radhanallur|pananthoppu st|pallisantham|arunmozhidevan st|keezha st|serunallur|middle st|mela st|serunallur|செம்பியானத்தூர் colony st|sembiyanathur|aathur school st|authur south st|rice mill st|authur|south st|serunallur|athangarai st|authur|abdul kalam nagar"],["Nagapattinam Dn","Direct Delivery (SO)","Athipuliyur BO","611109","","kaliyamman kovil st|vallalar st|periyar nagar|sivan kovil st|neelapadi|kollupattarai st|radhanallur|athiyan colony"],["Nagapattinam Dn","Direct Delivery (SO)","Eravancherry BO","611109","","rayathamangalam|mariyamman kovil st|melaodiyathur|madhakovil st|poolangudi|eravancherry|kurumanangudi mela st|sangamangalam|sivankovil st|mela odhiyathur|keezha odhiyathur|mariyamnan kovil st|eravanchery|vadaku st|theruku st|colony st|aathangarai st|school st|puthraveli|surithidal|mangalam|pazhayanatham|ambettkar st"],["Nagapattinam Dn","Direct Delivery (SO)","Illuppur BO","611109","","mela illuppur|keezha illupur|முதலியார் st|kuttalam|athangarai st|vettambadi|வடக்கு st|south st"],["Nagapattinam Dn","Sembianmahadevi BO","Thevur SO","611109","","SEMBIANMAHADEVI (SMD)|Agarasembianmahadevi (ASMD)|Sivan koil Street|Perumal Koil Street (ASMD)|Mariyamman koil Street (ASMD)|EAST STREET|Vinayakan Thoppu|Tirupanikottur|Karvayal|Therku Thoppu|VANDALUR (VDR)|Road Street|East Street (VDR)|Mariyamman koil Street|VDR|Perumal Koil Street (VDR)|PARAPPANUR|Nadukalam|PULAVANUR|School Street|Aadhidravidar Street|Thondhi Padugai|VEPPANCHERY|PERIYANAYAKI PURAM|KAILASANADHAR NAGAR"],["Nagapattinam Dn","Erayangudi BO","Thevur SO","611109","","Erayangudi (Erg)|Singamangalam|West Street|Singamangalam|East Street|Singamangalam|Road Street|Singamangalam|Padugai|Illavathadi|Santhiyan Padugai|Pillayar Koil Street|Karumangudi|Middle Street|Pallivasal Street|Mela Street|Keezha Street|Colony Street|S.R. Kottagam|Padugai|Veppancherry|Kalasangarkudi|Agaram|Sivan Koil Street|Colony Street|Agaram"],["Nagapattinam Dn","Direct Delivery (SO)","Thirupundi SO","611110","","Saanar Street|Thaikkal Street|Poongaveli Amman Koil street|Rk Nagar|Ikbal Nagar|Karai Nagar|keezhapidagai|Main Road|Vadakku Pillaiyar Kovil Street|Post office Street|Marriyamman Koil Street|Valluvar Nagar|Atchakkarai|Mallakka Palli Street|Thaavuthiyar Street|Asath Nagar|Abdulkalam Nagar|Kiracent Nagar|Thatchar Street|Sengunthar Street|Kaliyamman Kovil Street|Sinthamani Street|Semberi Street|Thirupoondi South|Hospital Street|Ayyanar Kovil Street|Pumbuset Theru|Andalkula Street|Theradi Pillaiyar Kovil Street|pakvathsala Salai|Velalar Street|Sengamedu Street|Periya Jimma Palli Street|Big Bazzar Street|Puthu Street|Chettiyar Street|Manmathan Koil Street|Nadu theru|ECR Main Road|Karai Nagar East|Periyachi Koil Street"],["Nagapattinam Dn","Kameswaram BO","Thirupundi SO","611110","","Vairavan Kadu|Vetter Kadu|Fisher Man Colony|Anaiyan Thoppu|Thidir Kuppam|Kallar Kadu|Mariyamman Koil Street|Sivan Kovil Street|Mela kadu|Thandavanmoorthi Kadu|Thanner Panthal Street|Thurkkaiamman Kovil Street|Kadhaliamman Koil Street|Navathoppu|Kaliyamman Kovil Street"],["Nagapattinam Dn","Karaipidagai BO","Thirupundi SO","611110","","South Street|Sivan Kovil Street|Anna Nagar|Stalin Nagar|Marriyamman Koil Street|karaipidagai North street|sinthamani Main Road|Kittangi Street|West Street|Pallikuda Street|Sinthamani North Street|Sinthamani South Street|Sinthamani Colony Street|Anantha Vinayagar Street|periyanayagi Street|Singaramariyamman Koil Street|kilapidagai West|Kilapidagai East|Ayyanar Kovil Street|Manmathan Koil Street|Thalainayuru main road karaipidagai north Border"],["Nagapattinam Dn","Karaipidagai BO","Thirupundi SO","611003","","total offices 72|Samantha pettali|mahalaxmi nagar|pillaiyar koil Street|velayutha koundar street|sokkanathar koil Street|koyya thoppu|nadar street|main road|mariyamman koil Street|mariyamman koil back side|sivasakthi nagar|teachers nar|jemmiyath nagar|mgk nagar|college road|vadakudi road|public office road|salaman thottam"],["Karur Dn","Not Mapped in File","Not Mapped in File","","","Chinthamanipatti|Kolluthannipatti|Karichipatti|chinandipatti|salikaraipatti|c pudhur|kulathupalayam|madukarai east|kalathupatty south|kommyampattiyar nagar|rajalingam nagar south|veppangudi|Veeriyapatty|sukkampatty|keelasakkarakottai|mamarathupatti|Devarmalai|Seethapatti|Ayyampalayam|Kalathupatti|Kudivandai|Melanaigoundanpatti|Keelanaigoundanpatti|Kamarajapuram|Veeragoundanpatti|Madukkarai|Manjayackenpatti|chellandipuram|pitchampatti|sellandipuram|Veeramalaipalayam|Posiyampatti|Valvarmangalam|Thanagapanur|Manjapulipatty|Nallagoundanur|Chinnamavur|Kattavettiyur|Kannimarpalayam|Othakadai|Thennagar|Annanagar|Valiyampatti|Mylampatti|Sangipoosariyur|Navakulam|Chinnamanayackenpatti|Athupatti|Keel Nallachipatti|Mel Nallchipatti|Anna nagar|Kothakaraiyanpatti|Senkulam|Varavanai|M T Vellapatti|K|T|Vellapatti|Seruppulipatti|Pappanampatti|Kootapulipatti|Kulathur|palapatti|Sullamanipatti|Sundukulipatti|Odugampatti|Veeranampatti|Veriyampatti|Verilipatti|Kalathupatti|Alagapuri|Sarakkampatti|Malapatti|Upanatham"]];
+
+    const STORAGE_KEY = 'india_post_cr_tn_villages_v1';
+    let allRecords = [];
+    let activeDivision = 'All';
+    let viewMode = 'cards';
+    let visibleLimit = 60;
+    let currentMatches = [];
+
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearBtn');
+    const divisionChips = document.getElementById('divisionChips');
+    const statusText = document.getElementById('statusText');
+    const cardsContainer = document.getElementById('cardsContainer');
+    const tableContainer = document.getElementById('tableContainer');
+    const tableBody = document.getElementById('tableBody');
+    const emptyState = document.getElementById('emptyState');
+    const loadMoreWrap = document.getElementById('loadMoreWrap');
+    const loadMoreBtn = document.getElementById('loadMoreBtn');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const toggleUploadBtn = document.getElementById('toggleUploadBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const cardViewBtn = document.getElementById('cardViewBtn');
+    const tableViewBtn = document.getElementById('tableViewBtn');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function expandGroups(groups) {
+      const out = [];
+      for (const [div, bo, so, pin, ho, vStr] of groups) {
+        const villages = vStr.split('|');
+        for (const v of villages) {
+          out.push({
+            v, bo, so, pin, ho, div,
+            vL: v.toLowerCase(),
+            boL: bo.toLowerCase(),
+            soL: so.toLowerCase(),
+            pinL: pin.toLowerCase()
+          });
+        }
+      }
+      return out;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function highlight(text, q) {
+      const safe = escapeHtml(text);
+      if (!q) return safe;
+      const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return safe.replace(new RegExp(`(${escapedQ})`, 'gi'), '<mark>$1</mark>');
+    }
+
+    function buildChips() {
+      const counts = { All: allRecords.length };
+      for (const r of allRecords) {
+        counts[r.div] = (counts[r.div] || 0) + 1;
+      }
+      const divs = ['All', ...Object.keys(counts).filter(k => k !== 'All').sort()];
+      if (!counts[activeDivision]) activeDivision = 'All';
+
+      divisionChips.innerHTML = divs.map(d => `
+        <button class="chip ${d === activeDivision ? 'active' : ''}" data-div="${escapeHtml(d)}">
+          ${escapeHtml(d)} <span class="cnt">${counts[d]}</span>
+        </button>
+      `).join('');
+
+      divisionChips.querySelectorAll('.chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeDivision = btn.dataset.div;
+          visibleLimit = 60;
+          buildChips();
+          runSearch();
+        });
+      });
+    }
+
+    function runSearch() {
+      const rawQ = searchInput.value.trim();
+      const q = rawQ.toLowerCase();
+      clearBtn.style.display = rawQ ? 'flex' : 'none';
+
+      let pool = activeDivision === 'All'
+        ? allRecords
+        : allRecords.filter(r => r.div === activeDivision);
+
+      if (!q) {
+        currentMatches = pool;
+      } else {
+        const scored = [];
+        for (const r of pool) {
+          let score = 0;
+          if (r.vL === q) score = 100;
+          else if (r.vL.startsWith(q)) score = 80;
+          else if (r.vL.includes(q)) score = 60;
+          else if (r.boL.includes(q)) score = 40;
+          else if (r.soL.includes(q)) score = 30;
+          else if (r.pinL.includes(q)) score = 20;
+          if (score > 0) scored.push({ r, score });
+        }
+        scored.sort((a, b) => b.score - a.score || a.r.v.localeCompare(b.r.v));
+        currentMatches = scored.map(x => x.r);
+      }
+
+      renderResults(rawQ);
+    }
+
+    function copyRecord(idx) {
+      const r = currentMatches[idx];
+      if (!r) return;
+      const text = `${r.v} | BO: ${r.bo} | SO: ${r.so}${r.pin ? ' | Pincode: ' + r.pin : ''} | ${r.div}`;
+      navigator.clipboard.writeText(text).then(() => showToast('Copied: ' + r.v));
+    }
+    window.copyRecord = copyRecord;
+
+    function renderResults(rawQ) {
+      const total = currentMatches.length;
+      const shown = Math.min(total, visibleLimit);
+      const slice = currentMatches.slice(0, shown);
+
+      statusText.innerHTML = rawQ
+        ? `Showing <strong>${shown}</strong> of <strong>${total}</strong> matches for "<strong>${escapeHtml(rawQ)}</strong>"`
+        : `Showing <strong>${shown}</strong> of <strong>${total}</strong> villages (${activeDivision})`;
+
+      if (total === 0) {
+        cardsContainer.style.display = 'none';
+        tableContainer.style.display = 'none';
+        emptyState.style.display = 'block';
+        loadMoreWrap.style.display = 'none';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      loadMoreWrap.style.display = shown < total ? 'block' : 'none';
+      loadMoreBtn.textContent = `Show More (${total - shown} remaining)`;
+
+      if (viewMode === 'cards') {
+        cardsContainer.style.display = 'grid';
+        tableContainer.style.display = 'none';
+        cardsContainer.innerHTML = slice.map((r, i) => `
+          <article class="card">
+            <div class="card-top">
+              <div class="village-name">${highlight(r.v, rawQ)}</div>
+              ${r.pin ? `<span class="pin-badge">📮 ${highlight(r.pin, rawQ)}</span>` : ''}
+            </div>
+            <div class="office-grid">
+              <div class="office-box bo">
+                <div class="office-label">Branch Office (BO)</div>
+                <div class="office-val">${highlight(r.bo, rawQ)}</div>
+              </div>
+              <div class="office-box so">
+                <div class="office-label">Sub Office (SO)</div>
+                <div class="office-val">${highlight(r.so, rawQ)}</div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>${escapeHtml(r.div)}${r.ho ? ' • ' + escapeHtml(r.ho) : ''}</span>
+              <button class="copy-btn" onclick="copyRecord(${i})">📋 Copy</button>
+            </div>
+          </article>
+        `).join('');
+      } else {
+        cardsContainer.style.display = 'none';
+        tableContainer.style.display = 'block';
+        tableBody.innerHTML = slice.map((r, i) => `
+          <tr>
+            <td><strong>${highlight(r.v, rawQ)}</strong></td>
+            <td class="bo-text">${highlight(r.bo, rawQ)}</td>
+            <td class="so-text">${highlight(r.so, rawQ)}</td>
+            <td>${r.pin ? highlight(r.pin, rawQ) : '—'}</td>
+            <td>${escapeHtml(r.div)}</td>
+            <td>${r.ho ? escapeHtml(r.ho) : '—'}</td>
+            <td><button class="copy-btn" onclick="copyRecord(${i})">Copy</button></td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // Excel parsing for user-uploaded updates
+    function cleanStr(v) {
+      if (v === null || v === undefined) return '';
+      const s = String(v).trim();
+      return s.toLowerCase() === 'nan' ? '' : s.replace(/\s+/g, ' ');
+    }
+    function cleanPin(v) {
+      const s = cleanStr(v);
+      return s.endsWith('.0') ? s.slice(0, -2) : s;
+    }
+    function normOffice(v) {
+      let s = cleanStr(v);
+      if (!s) return '';
+      s = s.replace(/\b[Ss]\.\s*[Oo]\.?\b/g, 'SO')
+           .replace(/\b[Bb]\.\s*[Oo]\.?\b/g, 'BO')
+           .replace(/\b[Hh]\.\s*[Oo]\.?\b/g, 'HO')
+           .replace(/\bso\b/gi, 'SO')
+           .replace(/\bbo\b/gi, 'BO')
+           .replace(/\bho\b/gi, 'HO');
+      return s.split(' ').map(w => ['SO','BO','HO','IDC','NDC','IDC/NDC'].includes(w.toUpperCase())
+        ? w.toUpperCase()
+        : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+      ).join(' ');
+    }
+
+    function parseWorkbook(wb) {
+      const parsed = [];
+      for (const sheetName of wb.SheetNames) {
+        if (/^Sheet\d+$/i.test(sheetName)) continue;
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+        if (rows.length < 4) continue;
+
+        let headerIdx = -1;
+        for (let i = 0; i < Math.min(12, rows.length); i++) {
+          const joined = rows[i].map(c => cleanStr(c).toLowerCase()).join('|');
+          if (joined.includes('bo') && (joined.includes('so') || joined.includes('pincode'))) {
+            headerIdx = i;
+            break;
+          }
+        }
+        if (headerIdx === -1) continue;
+
+        const hdr = rows[headerIdx].map(c => cleanStr(c).toLowerCase());
+        const prevHdr = headerIdx > 0 ? rows[headerIdx - 1].map(c => cleanStr(c).toLowerCase()) : [];
+
+        const boCol = hdr.findIndex(h => h === 'bo');
+        const soCol = hdr.findIndex(h => h.includes('so'));
+        const pinCol = hdr.findIndex(h => h.includes('pincode'));
+        const hoCol = hdr.findIndex(h => h.includes('ho'));
+        const leftVCol = prevHdr.findIndex(h => h.includes('name of') && h.includes('village'));
+        const rightVCol = hdr.findIndex(h => h.includes('name of') && h.includes('village'));
+        const pin2Col = hdr.findIndex((h, idx) => idx > pinCol && h.includes('pincode'));
+
+        const divName = sheetName.replace(/^\d+\.\s*/, '').trim();
+        let curBo = '', curSo = '', curPin = '';
+        let sheetRowsAdded = 0;
+
+        for (let r = headerIdx + 1; r < rows.length; r++) {
+          const row = rows[r];
+          const leftV = leftVCol >= 0 ? cleanStr(row[leftVCol]) : '';
+          const rightV = rightVCol >= 0 ? cleanStr(row[rightVCol]) : '';
+          const boVal = boCol >= 0 ? normOffice(row[boCol]) : '';
+          const soVal = soCol >= 0 ? normOffice(row[soCol]) : '';
+          const pinVal = pinCol >= 0 ? cleanPin(row[pinCol]) : '';
+          const pin2Val = pin2Col >= 0 ? cleanPin(row[pin2Col]) : '';
+          const hoVal = hoCol >= 0 ? normOffice(row[hoCol]) : '';
+
+          // Detect grouped forward-fill style (right village column populated, left empty)
+          if (!leftV && rightV) {
+            if (soVal) {
+              curSo = soVal;
+              curBo = boVal || 'Direct Delivery (SO)';
+              if (pinVal) curPin = pinVal;
+            } else if (boVal) {
+              curBo = boVal;
+              if (pinVal) curPin = pinVal;
+            } else if (pinVal) {
+              curPin = pinVal;
+            }
+            const effPin = pin2Val || curPin;
+            for (const sv of rightV.split(',').map(x => x.trim()).filter(Boolean)) {
+              parsed.push({ v: sv, bo: curBo || 'Not Applicable', so: curSo || 'Not Specified', pin: effPin, ho: hoVal, div: divName });
+              sheetRowsAdded++;
+            }
+          } else if (leftV) {
+            // Check if unmapped comma-separated list (like Karur)
+            if (!boVal && !soVal && (leftV.includes(',') || /unfixed/i.test(leftV))) {
+              const cleaned = leftV.replace(/unfixed\s*-\s*/gi, ', ').replace(/\./g, ',');
+              for (const sv of cleaned.split(',').map(x => x.trim()).filter(Boolean)) {
+                parsed.push({ v: sv, bo: 'Not Mapped in File', so: 'Not Mapped in File', pin: pinVal, ho: hoVal, div: divName });
+                sheetRowsAdded++;
+              }
+            } else {
+              parsed.push({
+                v: leftV,
+                bo: boVal || 'Not Applicable',
+                so: soVal || 'Not Specified',
+                pin: pinVal || pin2Val,
+                ho: hoVal,
+                div: divName
+              });
+              sheetRowsAdded++;
+            }
+          }
+        }
+      }
+      return parsed.map(r => ({
+        ...r,
+        vL: r.v.toLowerCase(),
+        boL: r.bo.toLowerCase(),
+        soL: r.so.toLowerCase(),
+        pinL: r.pin.toLowerCase()
+      }));
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const records = parseWorkbook(wb);
+          if (!records.length) {
+            showToast('No village records found in that file.');
+            return;
+          }
+          allRecords = records;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (_) {}
+          resetBtn.style.display = 'inline-flex';
+          dropzone.classList.remove('open');
+          activeDivision = 'All';
+          visibleLimit = 60;
+          buildChips();
+          runSearch();
+          showToast(`Loaded ${records.length} villages from ${file.name}`);
+        } catch (err) {
+          showToast('Error reading Excel file.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Event bindings
+    searchInput.addEventListener('input', () => { visibleLimit = 60; runSearch(); });
+    clearBtn.addEventListener('click', () => { searchInput.value = ''; visibleLimit = 60; runSearch(); searchInput.focus(); });
+    loadMoreBtn.addEventListener('click', () => { visibleLimit += 60; renderResults(searchInput.value.trim()); });
+    cardViewBtn.addEventListener('click', () => {
+      viewMode = 'cards';
+      cardViewBtn.classList.add('active');
+      tableViewBtn.classList.remove('active');
+      renderResults(searchInput.value.trim());
+    });
+    tableViewBtn.addEventListener('click', () => {
+      viewMode = 'table';
+      tableViewBtn.classList.add('active');
+      cardViewBtn.classList.remove('active');
+      renderResults(searchInput.value.trim());
+    });
+    toggleUploadBtn.addEventListener('click', () => dropzone.classList.toggle('open'));
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      handleFile(e.dataTransfer.files[0]);
+    });
+    resetBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      allRecords = expandGroups(EMBEDDED_GROUPS);
+      resetBtn.style.display = 'none';
+      activeDivision = 'All';
+      visibleLimit = 60;
+      buildChips();
+      runSearch();
+      showToast('Restored built-in dataset');
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === '/' && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    // Init
+    (function init() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          allRecords = JSON.parse(saved);
+          resetBtn.style.display = 'inline-flex';
+        } catch (_) {
+          allRecords = expandGroups(EMBEDDED_GROUPS);
+        }
+      } else {
+        allRecords = expandGroups(EMBEDDED_GROUPS);
+      }
+      buildChips();
+      runSearch();
+    })();
+  </script>
+</body>
+</html>
