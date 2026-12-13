@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Postal Village to BO &amp; SO Finder — India Post CR-TN</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --red: #b91c1c;
@@ -271,23 +270,6 @@
       box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
 
-    .dropzone {
-      display: none;
-      border: 2px dashed #cbd5e1;
-      border-radius: 12px;
-      padding: 1.5rem;
-      text-align: center;
-      background: #fff;
-      margin-bottom: 1rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .dropzone.open { display: block; }
-    .dropzone.dragover {
-      border-color: var(--red);
-      background: var(--red-soft);
-    }
-    .dropzone p { color: var(--muted); font-size: 0.88rem; margin-top: 0.35rem; }
 
     .cards-grid {
       display: grid;
@@ -477,19 +459,10 @@
           <p>O/o The PMG Central Region - Tamil Nadu, Tiruchirappalli</p>
         </div>
       </div>
-      <div class="header-actions">
-        <button class="btn btn-white" id="toggleUploadBtn">📂 Upload Updated Excel</button>
-        <button class="btn btn-ghost" id="resetBtn" style="display:none;">↺ Reset Built-in Data</button>
-        <input type="file" id="fileInput" accept=".xlsx,.xls" hidden />
-      </div>
     </div>
   </header>
 
   <main>
-    <div class="dropzone" id="dropzone">
-      <strong>Drop your Excel (.xlsx / .xls) file here or click to browse</strong>
-      <p>Automatically parses standard sheets, grouped forward-fill sheets, and comma-separated village lists.</p>
-    </div>
 
     <section class="search-panel">
       <div class="search-row">
@@ -577,10 +550,6 @@
     const emptyState = document.getElementById('emptyState');
     const loadMoreWrap = document.getElementById('loadMoreWrap');
     const loadMoreBtn = document.getElementById('loadMoreBtn');
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    const toggleUploadBtn = document.getElementById('toggleUploadBtn');
-    const resetBtn = document.getElementById('resetBtn');
     const cardViewBtn = document.getElementById('cardViewBtn');
     const tableViewBtn = document.getElementById('tableViewBtn');
     const toastEl = document.getElementById('toast');
@@ -840,209 +809,6 @@
       }
     }
 
-    // Excel parsing for user-uploaded updates
-    function cleanStr(v) {
-      if (v === null || v === undefined) return '';
-      const s = String(v).trim();
-      return s.toLowerCase() === 'nan' ? '' : s.replace(/\s+/g, ' ');
-    }
-    function cleanPin(v) {
-      const s = cleanStr(v);
-      return s.endsWith('.0') ? s.slice(0, -2) : s;
-    }
-    function normOffice(v) {
-      let s = cleanStr(v);
-      if (!s) return '';
-      s = s.replace(/\b[Ss]\.\s*[Oo]\.?\b/g, 'SO')
-           .replace(/\b[Bb]\.\s*[Oo]\.?\b/g, 'BO')
-           .replace(/\b[Hh]\.\s*[Oo]\.?\b/g, 'HO')
-           .replace(/\bso\b/gi, 'SO')
-           .replace(/\bbo\b/gi, 'BO')
-           .replace(/\bho\b/gi, 'HO');
-      return s.split(' ').map(w => ['SO','BO','HO','IDC','NDC','IDC/NDC'].includes(w.toUpperCase())
-        ? w.toUpperCase()
-        : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
-      ).join(' ');
-    }
-
-    function parseWorkbook(wb) {
-      const parsed = [];
-      const sheetReport = [];
-
-      const isVillageHdr = h => h.includes('village') || h.includes('delivery area') || h.includes('locality');
-      const isBoHdr = h => /\b(b\.?\s*o\.?|branch\s*office)\b/i.test(h);
-      const isSoHdr = h => /\b(s\.?\s*o\.?|sub\s*office|idc\/ndc|account\s*office)\b/i.test(h) && !/\bh\.?\s*o\.?\b/i.test(h);
-      const isHoHdr = h => /\b(h\.?\s*o\.?|head\s*office)\b/i.test(h);
-      const isPinHdr = h => h.includes('pin');
-
-      for (const sheetName of wb.SheetNames) {
-        if (/^Sheet\d+$/i.test(sheetName)) continue;
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
-        if (rows.length < 2) continue;
-
-        // Find the header row (check up to first 15 rows)
-        let headerIdx = -1;
-        for (let i = 0; i < Math.min(15, rows.length); i++) {
-          const cells = rows[i].map(c => cleanStr(c).toLowerCase());
-          const hasOffice = cells.some(c => isBoHdr(c) || isSoHdr(c) || isPinHdr(c));
-          const hasVillage = cells.some(c => isVillageHdr(c));
-          const prevCells = i > 0 ? rows[i - 1].map(c => cleanStr(c).toLowerCase()) : [];
-          const prevHasVillage = prevCells.some(c => isVillageHdr(c));
-          if (hasOffice && (hasVillage || prevHasVillage || cells.filter(c => isBoHdr(c) || isSoHdr(c) || isPinHdr(c)).length >= 2)) {
-            headerIdx = i;
-            break;
-          }
-        }
-        if (headerIdx === -1) {
-          sheetReport.push(`${sheetName}: skipped (no header found)`);
-          continue;
-        }
-
-        const hdr = rows[headerIdx].map(c => cleanStr(c).toLowerCase());
-        const prevHdr = headerIdx > 0 ? rows[headerIdx - 1].map(c => cleanStr(c).toLowerCase()) : [];
-
-        // Combine column labels from headerIdx and headerIdx-1 for flexible detection
-        const maxCols = Math.max(hdr.length, prevHdr.length);
-        let boCol = -1, soCol = -1, hoCol = -1, pinCol = -1, pin2Col = -1;
-        const villageCols = [];
-
-        for (let c = 0; c < maxCols; c++) {
-          const h = hdr[c] || '';
-          const ph = prevHdr[c] || '';
-          if (boCol === -1 && (isBoHdr(h) || isBoHdr(ph))) boCol = c;
-          if (soCol === -1 && (isSoHdr(h) || isSoHdr(ph))) soCol = c;
-          if (hoCol === -1 && (isHoHdr(h) || isHoHdr(ph))) hoCol = c;
-          if (isPinHdr(h) || isPinHdr(ph)) {
-            if (pinCol === -1) pinCol = c;
-            else if (pin2Col === -1) pin2Col = c;
-          }
-          if (isVillageHdr(h) || isVillageHdr(ph)) {
-            villageCols.push(c);
-          }
-        }
-
-        const leftVCol = villageCols.length > 0 ? villageCols[0] : -1;
-        const rightVCol = villageCols.length > 1 ? villageCols[1] : -1;
-
-        const divName = sheetName.replace(/^\d+\.\s*/, '').trim();
-        let curBo = '', curSo = '', curPin = '', curHo = '';
-        let sheetRowsAdded = 0;
-
-        for (let r = headerIdx + 1; r < rows.length; r++) {
-          const row = rows[r];
-          if (!row || row.every(c => !cleanStr(c))) continue;
-
-          const leftV = leftVCol >= 0 ? cleanStr(row[leftVCol]) : '';
-          const rightV = rightVCol >= 0 ? cleanStr(row[rightVCol]) : '';
-          const boVal = boCol >= 0 ? normOffice(row[boCol]) : '';
-          const soVal = soCol >= 0 ? normOffice(row[soCol]) : '';
-          const pinVal = pinCol >= 0 ? cleanPin(row[pinCol]) : '';
-          const pin2Val = pin2Col >= 0 ? cleanPin(row[pin2Col]) : '';
-          const hoVal = hoCol >= 0 ? normOffice(row[hoCol]) : '';
-
-          // Skip repeated sub-header rows inside data
-          if (isVillageHdr(leftV.toLowerCase()) || isVillageHdr(rightV.toLowerCase())) continue;
-
-          // Update forward-fill trackers whenever BO/SO/PIN/HO appears
-          if (soVal) {
-            curSo = soVal;
-            curBo = boVal || (leftV ? 'Not Applicable' : 'Direct Delivery (SO)');
-            if (pinVal) curPin = pinVal;
-            if (hoVal) curHo = hoVal;
-          } else if (boVal) {
-            curBo = boVal;
-            if (pinVal) curPin = pinVal;
-            if (hoVal) curHo = hoVal;
-          } else {
-            if (pinVal) curPin = pinVal;
-            if (hoVal) curHo = hoVal;
-          }
-
-          const rawVillage = leftV || rightV;
-          if (!rawVillage) continue;
-
-          const effBo = boVal || curBo || 'Not Applicable';
-          const effSo = soVal || curSo || 'Not Specified';
-          const effPin = pinVal || pin2Val || curPin;
-          const effHo = hoVal || curHo;
-
-          // Split comma-separated village lists (e.g. Karur or Nagapattinam grouped cells)
-          if (/[\r\n,]/.test(rawVillage) || /unfixed\s*-/i.test(rawVillage)) {
-            const cleaned = rawVillage.replace(/unfixed\s*-\s*/gi, ', ').replace(/\./g, ',');
-            for (const sv of cleaned.split(/[\r\n,]+/).map(x => x.trim()).filter(x => x && !/^beat\s*[-:]?\s*[ivx\d]+$/i.test(x))) {
-              parsed.push({
-                v: sv,
-                bo: (!boVal && !soVal && !curBo && !curSo) ? 'Not Mapped in File' : effBo,
-                so: (!boVal && !soVal && !curBo && !curSo) ? 'Not Mapped in File' : effSo,
-                pin: effPin,
-                ho: effHo,
-                div: divName
-              });
-              sheetRowsAdded++;
-            }
-          } else {
-            parsed.push({
-              v: rawVillage,
-              bo: effBo,
-              so: effSo,
-              pin: effPin,
-              ho: effHo,
-              div: divName
-            });
-            sheetRowsAdded++;
-          }
-        }
-        sheetReport.push(`${divName}: ${sheetRowsAdded}`);
-      }
-
-      const records = parsed.map(r => ({
-        ...r,
-        vL: r.v.toLowerCase(),
-        vCompact: r.v.toLowerCase().replace(/[^a-z0-9]/g, ''),
-        vPhon: phoneticKey(r.v),
-        boL: r.bo.toLowerCase(),
-        boPhon: phoneticKey(r.bo),
-        soL: r.so.toLowerCase(),
-        soPhon: phoneticKey(r.so),
-        pinL: r.pin.toLowerCase()
-      }));
-      return { records, sheetReport };
-    }
-
-    function handleFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-          const { records, sheetReport } = parseWorkbook(wb);
-          if (!records.length) {
-            showToast('No village records found in that file.');
-            return;
-          }
-          allRecords = records;
-          let savedOk = true;
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-          } catch (_) {
-            savedOk = false;
-          }
-          resetBtn.style.display = 'inline-flex';
-          dropzone.classList.remove('open');
-          activeDivision = 'All';
-          visibleLimit = 60;
-          buildChips();
-          runSearch();
-          showToast(`Loaded ${records.length} villages (${savedOk ? 'saved' : 'session only — too large for browser storage'})`);
-          console.log('Import summary:', sheetReport.join(' | '));
-        } catch (err) {
-          showToast('Error reading Excel file.');
-          console.error(err);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
     // Event bindings
     searchInput.addEventListener('input', () => { visibleLimit = 60; runSearch(); });
     pinInput.addEventListener('input', () => {
@@ -1065,26 +831,6 @@
       cardViewBtn.classList.remove('active');
       renderResults(searchInput.value.trim());
     });
-    toggleUploadBtn.addEventListener('click', () => dropzone.classList.toggle('open'));
-    dropzone.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
-    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', e => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      handleFile(e.dataTransfer.files[0]);
-    });
-    resetBtn.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      allRecords = expandGroups(EMBEDDED_GROUPS);
-      resetBtn.style.display = 'none';
-      activeDivision = 'All';
-      visibleLimit = 60;
-      buildChips();
-      runSearch();
-      showToast('Restored built-in dataset');
-    });
     document.addEventListener('keydown', e => {
       if (e.key === '/' && document.activeElement !== searchInput) {
         e.preventDefault();
@@ -1094,17 +840,8 @@
 
     // Init
     (function init() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          allRecords = JSON.parse(saved).map(r => r.vPhon ? r : { ...r, vPhon: phoneticKey(r.v), boPhon: phoneticKey(r.bo), soPhon: phoneticKey(r.so) });
-          resetBtn.style.display = 'inline-flex';
-        } catch (_) {
-          allRecords = expandGroups(EMBEDDED_GROUPS);
-        }
-      } else {
-        allRecords = expandGroups(EMBEDDED_GROUPS);
-      }
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}   // drop any old uploaded data
+      allRecords = expandGroups(EMBEDDED_GROUPS);
       buildChips();
       runSearch();
     })();
