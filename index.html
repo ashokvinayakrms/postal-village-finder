@@ -202,6 +202,9 @@
     }
     #clearBtn:hover { background: #cbd5e1; }
 
+    /* Division selector is hidden on mobile */
+    @media (max-width: 600px) { .chips { display: none !important; } }
+
     .chips {
       display: flex;
       flex-wrap: wrap;
@@ -587,6 +590,9 @@
       return s;
     }
 
+    // Looser key: ignores a nasal (n/m) before k/t/p, so Singampatti = Sigampatti, Sampatti = Sapatti
+    function looseKey(phon) { return String(phon || '').replace(/[nm](?=[ktp])/g, ''); }
+
     function expandGroups(groups) {
       const out = [];
       for (const [div, bo, so, pin, ho, vStr, note] of groups) {
@@ -597,6 +603,7 @@
             vL: v.toLowerCase(),
             vCompact: v.toLowerCase().replace(/[^a-z0-9]/g, ''),
             vPhon: phoneticKey(v),
+            vLoose: looseKey(phoneticKey(v)),
             boL: bo.toLowerCase(),
             boPhon: phoneticKey(bo),
             soL: so.toLowerCase(),
@@ -668,19 +675,19 @@
       }
       return prev[lb];
     }
-    function fuzzyMax(len) { return len <= 3 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : 3; }
-    // Compares query to the whole text and to its same-length start (so partly typed words still match)
-    function fuzzyScore(qKey, text) {
-      if (!text) return false;
+    // Strict limits so only genuinely close spellings match
+    function fuzzyMax(len) { return len <= 4 ? 0 : len <= 8 ? 1 : len <= 12 ? 2 : 3; }
+    // Returns the edit distance if the query is a close spelling of the text (or of its start), else -1
+    function fuzzyDist(qKey, text) {
+      if (!text) return -1;
       const max = fuzzyMax(qKey.length);
-      if (editDistance(qKey, text, max) <= max) return true;
-      if (text.length > qKey.length) {
-        for (let d = -1; d <= 1; d++) {
-          const n = qKey.length + d;
-          if (n >= 3 && n < text.length && editDistance(qKey, text.slice(0, n), max) <= max) return true;
-        }
+      if (max === 0) return -1;
+      let best = editDistance(qKey, text, max);
+      if (qKey.length >= 6 && text.length > qKey.length) {
+        const d = editDistance(qKey, text.slice(0, qKey.length), 1);
+        if (d <= 1 && d < best) best = d;
       }
-      return false;
+      return best <= max ? best : -1;
     }
 
     function runSearch() {
@@ -704,7 +711,9 @@
         const qCompact = q.replace(/[^a-z0-9]/g, '');
         const qPhon = phoneticKey(q);
         const usePhon = qPhon.length >= 3;
-        const useFuzzy = !/^\d+$/.test(qCompact) && qPhon.length >= 4;
+        const qLoose = looseKey(qPhon);
+        const useLoose = usePhon && qLoose.length >= 4 && !/^\d+$/.test(qCompact);
+        const useFuzzy = !/^\d+$/.test(qCompact) && qLoose.length >= 5;
         const scored = [];
         for (const r of pool) {
           let score = 0;
@@ -716,17 +725,26 @@
           else if (usePhon && r.vPhon === qPhon) { score = 58; isPhon = true; }
           else if (usePhon && r.vPhon && r.vPhon.startsWith(qPhon)) { score = 52; isPhon = true; }
           else if (usePhon && r.vPhon && r.vPhon.includes(qPhon)) { score = 45; isPhon = true; }
+          else if (useLoose && r.vLoose === qLoose) { score = 44; isPhon = true; }
+          else if (useLoose && qLoose.length >= 5 && r.vLoose && r.vLoose.startsWith(qLoose)) { score = 42; isPhon = true; }
           else if (r.boL.includes(q)) score = 40;
           else if (r.soL.includes(q)) score = 30;
           else if (r.pinL.includes(q)) score = 20;
           else if (usePhon && r.boPhon && r.boPhon.includes(qPhon)) { score = 18; isPhon = true; }
           else if (usePhon && r.soPhon && r.soPhon.includes(qPhon)) { score = 15; isPhon = true; }
-          else if (useFuzzy) {
-            if (fuzzyScore(qPhon, r.vPhon)) { score = 12; isFuzzy = true; }
-            else if (fuzzyScore(qPhon, r.boPhon)) { score = 6; isFuzzy = true; }
-            else if (fuzzyScore(qPhon, r.soPhon)) { score = 4; isFuzzy = true; }
-          }
           if (score > 0) scored.push({ r, score, isPhon, isFuzzy });
+        }
+        // Spelling-mistake matches: only when few normal matches exist, village names only, closest first, capped
+        if (useFuzzy && scored.length < 10) {
+          const fz = [];
+          const already = new Set(scored.map(x => x.r));
+          for (const r of pool) {
+            if (already.has(r)) continue;
+            const d = fuzzyDist(qLoose, r.vLoose);
+            if (d >= 0) fz.push({ r, score: 12 - d, isPhon: false, isFuzzy: true });
+          }
+          fz.sort((a, b) => b.score - a.score || a.r.v.localeCompare(b.r.v));
+          for (const x of fz.slice(0, 25)) scored.push(x);
         }
         scored.sort((a, b) => b.score - a.score || a.r.v.localeCompare(b.r.v));
         currentMatches = scored.map(x => ({ ...x.r, _phon: x.isPhon, _fuzzy: x.isFuzzy }));
