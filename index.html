@@ -770,7 +770,8 @@
       if (pinQ) pool = pool.filter(r => String(r.pin || '').startsWith(pinQ));
 
       if (!q) {
-        currentMatches = pool.map(r => ({ ...r, _phon: false }));
+        // No search text: list everything only if a pincode was entered; otherwise show nothing
+        currentMatches = pinQ ? pool.map(r => ({ ...r, _phon: false })) : [];
       } else {
         const qCompact = q.replace(/[^a-z0-9]/g, '');
         const qPhon = phoneticKey(q);
@@ -833,6 +834,15 @@
       const pinQ = pinInput.value.replace(/\D/g, '');
       const tamilNote = lastTamilInput ? ` <span style="color:var(--muted)">(Tamil “${escapeHtml(lastTamilInput)}”)</span>` : '';
       const pinNote = tamilNote + (pinQ ? ` in pincode <strong>${escapeHtml(pinQ)}</strong>` : '');
+      if (!rawQ && !pinQ) {
+        statusText.innerHTML = 'Type a village name, BO, SO or pincode — or use 🎤 voice search — to see results.';
+        cardsContainer.style.display = 'none';
+        tableContainer.style.display = 'none';
+        emptyState.style.display = 'none';
+        loadMoreWrap.style.display = 'none';
+        return;
+      }
+
       statusText.innerHTML = rawQ
         ? `Showing <strong>${shown}</strong> of <strong>${total}</strong> matches for "<strong>${escapeHtml(rawQ)}</strong>"${pinNote}`
         : `Showing <strong>${shown}</strong> of <strong>${total}</strong> villages (${activeDivision})${pinNote}`;
