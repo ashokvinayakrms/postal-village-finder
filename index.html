@@ -162,7 +162,7 @@
     }
     #searchInput {
       width: 100%;
-      padding: 0.9rem 5.5rem 0.9rem 2.8rem;
+      padding: 0.9rem 10.5rem 0.9rem 2.8rem;
       font-size: 1.05rem;
       border: 2px solid var(--border);
       border-radius: 10px;
@@ -184,6 +184,41 @@
       font-size: 0.75rem;
       font-weight: 600;
       pointer-events: none;
+    }
+    #micBtn {
+      position: absolute;
+      right: 4.6rem;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #fee2e2;
+      color: var(--red);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      transition: background 0.15s, transform 0.15s;
+    }
+    #micBtn:hover { background: #fecaca; }
+    #micBtn.listening { background: var(--red); color: #fff; animation: micPulse 1.1s infinite; }
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(185, 28, 28, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
+    }
+    #langBtn {
+      position: absolute; right: 7.1rem; height: 30px; min-width: 38px; padding: 0 0.5rem;
+      border-radius: 15px; border: 1px solid var(--border); background: #fff; color: var(--muted);
+      font-size: 0.78rem; font-weight: 700; cursor: pointer; display: none;
+    }
+    #langBtn:hover { background: #f1f5f9; }
+    #langBtn.ta { background: var(--red); color: #fff; border-color: var(--red); }
+    @media (max-width: 600px) {
+      #micBtn { right: 3.4rem; }
+      #langBtn { right: 5.9rem; }
+      #searchInput { padding-right: 9rem; }
     }
     #clearBtn {
       position: absolute;
@@ -479,6 +514,8 @@
           autofocus
         />
         <span class="search-kbd">/</span>
+        <button id="langBtn" type="button" title="Voice language: tap to switch English / Tamil">EN</button>
+        <button id="micBtn" type="button" title="Search by voice" aria-label="Search by voice">🎤</button>
         <button id="clearBtn" title="Clear search">✕</button>
       </div>
       <div class="pin-box">
@@ -537,6 +574,7 @@
     const STORAGE_KEY = 'india_post_cr_tn_villages_v2';
     let allRecords = [];
     let activeDivision = 'All';
+    let lastTamilInput = '';
     let viewMode = 'cards';
     let visibleLimit = 60;
     let currentMatches = [];
@@ -588,6 +626,29 @@
         .replace(/z/g, 's')
         .replace(/(.)\1+/g, '$1');
       return s;
+    }
+
+    // Tamil script -> English letters, so Tamil text (typed or spoken) can search the English data
+    const TA_CONS = {'க':'k','ங':'ng','ச':'s','ஞ':'nj','ட':'t','ண':'n','த':'th','ந':'n','ப':'p','ம':'m','ய':'y','ர':'r','ல':'l','வ':'v','ழ':'zh','ள':'l','ற':'r','ன':'n','ஜ':'j','ஷ':'sh','ஸ':'s','ஹ':'h'};
+    const TA_VOWEL = {'அ':'a','ஆ':'aa','இ':'i','ஈ':'ee','உ':'u','ஊ':'oo','எ':'e','ஏ':'ee','ஐ':'ai','ஒ':'o','ஓ':'o','ஔ':'au'};
+    const TA_SIGN = {'ா':'aa','ி':'i','ீ':'ee','ு':'u','ூ':'oo','ெ':'e','ே':'ee','ை':'ai','ொ':'o','ோ':'o','ௌ':'au'};
+    function hasTamil(s) { return /[\u0B80-\u0BFF]/.test(s); }
+    function tamilToLatin(str) {
+      const t = String(str || '').normalize('NFC');
+      let out = '';
+      for (let i = 0; i < t.length; i++) {
+        const ch = t[i];
+        if (TA_CONS[ch] !== undefined) {
+          const nx = t[i + 1];
+          if (nx === '்') { out += TA_CONS[ch]; i++; }                       // consonant with pulli
+          else if (TA_SIGN[nx] !== undefined) { out += TA_CONS[ch] + TA_SIGN[nx]; i++; }
+          else out += TA_CONS[ch] + 'a';
+        } else if (TA_VOWEL[ch] !== undefined) out += TA_VOWEL[ch];
+        else if (ch === 'ஃ') out += 'h';
+        else if (ch === '்' || TA_SIGN[ch] !== undefined) { /* stray mark */ }
+        else out += ch;                                                    // spaces, digits, English letters
+      }
+      return out;
     }
 
     // Looser key: ignores a nasal (n/m) before k/t/p, so Singampatti = Sigampatti, Sampatti = Sapatti
@@ -691,9 +752,12 @@
     }
 
     function runSearch() {
-      const rawQ = searchInput.value.trim();
+      const typed = searchInput.value.trim();
+      clearBtn.style.display = typed ? 'flex' : 'none';
+      // Tamil input is converted to English letters before searching
+      lastTamilInput = hasTamil(typed) ? typed : '';
+      const rawQ = lastTamilInput ? tamilToLatin(typed).trim() : typed;
       const q = rawQ.toLowerCase();
-      clearBtn.style.display = rawQ ? 'flex' : 'none';
 
       let pool = activeDivision === 'All'
         ? allRecords
@@ -767,7 +831,8 @@
       const slice = currentMatches.slice(0, shown);
 
       const pinQ = pinInput.value.replace(/\D/g, '');
-      const pinNote = pinQ ? ` in pincode <strong>${escapeHtml(pinQ)}</strong>` : '';
+      const tamilNote = lastTamilInput ? ` <span style="color:var(--muted)">(Tamil “${escapeHtml(lastTamilInput)}”)</span>` : '';
+      const pinNote = tamilNote + (pinQ ? ` in pincode <strong>${escapeHtml(pinQ)}</strong>` : '');
       statusText.innerHTML = rawQ
         ? `Showing <strong>${shown}</strong> of <strong>${total}</strong> matches for "<strong>${escapeHtml(rawQ)}</strong>"${pinNote}`
         : `Showing <strong>${shown}</strong> of <strong>${total}</strong> villages (${activeDivision})${pinNote}`;
@@ -835,6 +900,59 @@
       visibleLimit = 60; runSearch();
     });
     pinClear.addEventListener('click', () => { pinInput.value = ''; visibleLimit = 60; runSearch(); pinInput.focus(); });
+    // Voice search (Web Speech API – Chrome, Edge, Safari; needs https or localhost)
+    (function setupVoiceSearch() {
+      const micBtn = document.getElementById('micBtn');
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;                       // unsupported browser: keep the mic hidden
+      micBtn.style.display = 'flex';
+      const langBtn = document.getElementById('langBtn');
+      langBtn.style.display = 'block';
+      let voiceLang = 'en-IN';
+      langBtn.addEventListener('click', () => {
+        voiceLang = voiceLang === 'en-IN' ? 'ta-IN' : 'en-IN';
+        langBtn.textContent = voiceLang === 'ta-IN' ? 'தமிழ்' : 'EN';
+        langBtn.classList.toggle('ta', voiceLang === 'ta-IN');
+      });
+      let rec = null, listening = false;
+      const defaultPlaceholder = searchInput.placeholder;
+
+      function stop() { if (rec) { try { rec.stop(); } catch (_) {} } }
+      function done() {
+        listening = false;
+        micBtn.classList.remove('listening');
+        searchInput.placeholder = defaultPlaceholder;
+      }
+      micBtn.addEventListener('click', () => {
+        if (listening) { stop(); return; }
+        rec = new SR();
+        rec.lang = voiceLang;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        rec.continuous = false;
+        rec.onstart = () => {
+          listening = true;
+          micBtn.classList.add('listening');
+          searchInput.placeholder = voiceLang === 'ta-IN' ? 'கேட்கிறேன்… ஊர் பெயரைச் சொல்லுங்கள்' : 'Listening… say a village name';
+        };
+        rec.onresult = (e) => {
+          let text = '';
+          for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+          searchInput.value = text.replace(/[.,!?]+$/g, '').trim();
+          visibleLimit = 60;
+          runSearch();
+        };
+        rec.onerror = (e) => {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            searchInput.placeholder = 'Microphone permission is blocked – allow it in the browser';
+            setTimeout(() => { searchInput.placeholder = defaultPlaceholder; }, 4000);
+          }
+        };
+        rec.onend = done;
+        try { rec.start(); } catch (_) { done(); }
+      });
+    })();
+
     clearBtn.addEventListener('click', () => { searchInput.value = ''; visibleLimit = 60; runSearch(); searchInput.focus(); });
     loadMoreBtn.addEventListener('click', () => { visibleLimit += 60; renderResults(searchInput.value.trim()); });
     cardViewBtn.addEventListener('click', () => {
